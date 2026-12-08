@@ -85,9 +85,10 @@ class PersonalInicialSeeder extends Seeder
             ['nombre' => 'Ana Patricia González Bautista', 'username' => 'agonzalez', 'rol' => 'Administrador', 'departamento' => null],
             ['nombre' => 'Luis Uriel Valerio Martínez', 'username' => 'lvalerio', 'rol' => 'Recepción/Coordinador', 'departamento' => null],
             ['nombre' => 'Sinaid Rodríguez López', 'username' => 'srodriguez', 'rol' => 'Recepción/Coordinador', 'departamento' => null],
-            ['nombre' => 'José Luis Barrera Barradas', 'username' => 'jbarrera', 'rol' => 'Recepción/Coordinador', 'departamento' => null],
-            ['nombre' => 'Eduardo Lorenzana Tejeda', 'username' => 'elorenzana', 'rol' => 'Recepción/Coordinador', 'departamento' => null],
+            ['nombre' => 'José Luis Barrera Barradas', 'username' => 'jbarrera', 'rol' => 'Operativo', 'departamento' => null],
+            ['nombre' => 'Eduardo Lorenzana Tejeda', 'username' => 'elorenzana', 'rol' => 'Operativo', 'departamento' => null],
 
+            
             // Departamento de Recursos Materiales (RM)
             ['nombre' => 'Nazly Jazmín Delfín González', 'username' => 'ndelfin', 'rol' => 'Jefe', 'departamento' => 'RM'],
             ['nombre' => 'Azael Fernández Delgado', 'username' => 'afernandez', 'rol' => 'Recepción/Coordinador', 'departamento' => 'RM'],
@@ -124,7 +125,6 @@ class PersonalInicialSeeder extends Seeder
             ['nombre' => 'José Juan Viveros', 'username' => 'jviveros', 'rol' => 'Operativo', 'departamento' => 'SG'],
             ['nombre' => 'Naim Arellano', 'username' => 'narellano', 'rol' => 'Operativo', 'departamento' => 'SG'],
             ['nombre' => 'Javier Martínez', 'username' => 'jmartinez', 'rol' => 'Operativo', 'departamento' => 'SG'],
-            ['nombre' => 'Ricardo Sedeño', 'username' => 'rsedeno', 'rol' => 'Operativo', 'departamento' => 'SG'],
             ['nombre' => 'Fernando Díaz', 'username' => 'fdiaz', 'rol' => 'Operativo', 'departamento' => 'SG'],
             ['nombre' => 'Fernando Huesca', 'username' => 'fhuesca', 'rol' => 'Operativo', 'departamento' => 'SG'],
             ['nombre' => 'Ángel Hernández', 'username' => 'ahernandez', 'rol' => 'Operativo', 'departamento' => 'SG'],
