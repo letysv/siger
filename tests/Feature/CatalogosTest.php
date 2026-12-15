@@ -149,6 +149,17 @@ class CatalogosTest extends TestCase
             ->assertHasNoErrors();
 
         $nuevo = Departamento::where('siglas', 'MANT')->firstOrFail();
+
+        // RF-003: no permite desactivar si tiene usuarios relacionados
+        $usuarioRelacionado = User::factory()->enDepartamento($nuevo)->conRol('Operativo')->create();
+        Livewire::actingAs($admin)
+            ->test(GestionCatalogos::class, ['tab' => 'departamentos'])
+            ->call('alternarEstado', $nuevo->id)
+            ->assertSee('No se puede desactivar el departamento porque tiene usuarios relacionados');
+        $this->assertTrue($nuevo->fresh()->activo);
+
+        // Una vez reasignado/desvinculado el usuario, sí permite desactivar
+        $usuarioRelacionado->update(['departamento_id' => null]);
         Livewire::actingAs($admin)
             ->test(GestionCatalogos::class, ['tab' => 'departamentos'])
             ->call('alternarEstado', $nuevo->id);

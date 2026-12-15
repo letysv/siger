@@ -140,6 +140,13 @@ class UsuariosTest extends TestCase
         ])->assertRedirect('/dashboard');
 
         $this->assertAuthenticatedAs($usuario);
+        $this->assertGreaterThanOrEqual(
+            1,
+            Activity::where('log_name', 'autenticacion')
+                ->where('causer_id', $usuario->id)
+                ->where('description', 'Inicio de sesión')
+                ->count()
+        );
     }
 
     public function test_personal_inicial_seeder_carga_53_usuarios_y_39_operativos_sin_correo(): void
