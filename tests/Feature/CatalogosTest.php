@@ -15,10 +15,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Concerns\MeasuresQueries;
 use Tests\TestCase;
 
 class CatalogosTest extends TestCase
 {
+    use MeasuresQueries;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -175,6 +177,62 @@ class CatalogosTest extends TestCase
             ->call('alternarEstado', $tipo->id);
 
         $this->assertFalse($tipo->fresh()->activo);
+    }
+
+    public function test_opciones_de_usuario_se_cargan_al_abrir_modal_y_conservan_filtros_y_vinculo_actual(): void
+    {
+        $admin = User::factory()->conRol('Administrador')->create();
+        $deptoSg = Departamento::where('siglas', 'SG')->firstOrFail();
+        $deptoRm = Departamento::where('siglas', 'RM')->firstOrFail();
+        $usuarioSg = User::factory()->enDepartamento($deptoSg)->create();
+        $usuarioRm = User::factory()->enDepartamento($deptoRm)->create();
+        $usuarioSinDepartamento = User::factory()->create();
+        $usuarioInactivo = User::factory()->enDepartamento($deptoSg)->inactivo()->create();
+        $usuarioVinculado = User::factory()->enDepartamento($deptoSg)->inactivo()->create();
+        $operativo = Operativo::create([
+            'nombre' => $usuarioVinculado->name,
+            'departamento_id' => $deptoSg->id,
+            'user_id' => $usuarioVinculado->id,
+            'activo' => true,
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(GestionCatalogos::class, ['tab' => 'operativos'])
+            ->assertViewHas('usuariosDisponibles', fn ($usuarios) => $usuarios->isEmpty())
+            ->call('abrirCrear')
+            ->assertViewHas('usuariosDisponibles', fn ($usuarios) => $usuarios->contains('id', $usuarioSg->id)
+                && $usuarios->contains('id', $usuarioRm->id)
+                && $usuarios->contains('id', $usuarioSinDepartamento->id)
+                && ! $usuarios->contains('id', $usuarioInactivo->id)
+                && ! $usuarios->contains('id', $usuarioVinculado->id))
+            ->set('form.departamento_id', (string) $deptoSg->id)
+            ->assertViewHas('usuariosDisponibles', fn ($usuarios) => $usuarios->contains('id', $usuarioSg->id)
+                && $usuarios->contains('id', $usuarioSinDepartamento->id)
+                && ! $usuarios->contains('id', $usuarioRm->id))
+            ->call('cerrarModal')
+            ->assertViewHas('usuariosDisponibles', fn ($usuarios) => $usuarios->isEmpty())
+            ->call('abrirEditar', $operativo->id)
+            ->assertViewHas('usuariosDisponibles', fn ($usuarios) => $usuarios->contains('id', $usuarioVinculado->id)
+                && $usuarios->contains('id', $usuarioSg->id)
+                && ! $usuarios->contains('id', $usuarioRm->id));
+    }
+
+    public function test_listado_operativos_omite_consultas_de_opciones_con_modal_cerrado(): void
+    {
+        $admin = User::factory()->conRol('Administrador')->create();
+        $deptoSg = Departamento::where('siglas', 'SG')->firstOrFail();
+        User::factory()->enDepartamento($deptoSg)->create();
+        $this->actingAs($admin);
+
+        $componente = new GestionCatalogos;
+        $componente->tab = 'operativos';
+
+        $cerrado = $this->measureQueries('catalogos.operativos.listado', fn () => $componente->render());
+
+        $componente->modalAbierto = true;
+        $abierto = $this->measureQueries('catalogos.operativos.modal', fn () => $componente->render());
+
+        $this->assertGreaterThan($cerrado['queries'], $abierto['queries']);
     }
 
     public function test_operativos_validan_departamento_y_unicidad_de_usuario_vinculado(): void

@@ -284,6 +284,52 @@ class UsuariosTest extends TestCase
         $this->assertDatabaseMissing('sessions', ['id' => 'sesion-prueba-2']);
     }
 
+    public function test_listado_omite_campos_sensibles_y_carga_relaciones_sin_consultas_adicionales(): void
+    {
+        $admin = User::factory()->conRol('Administrador')->create();
+        $deptoRm = Departamento::where('siglas', 'RM')->firstOrFail();
+        $usuario = User::factory()->enDepartamento($deptoRm)->conRol('Operativo')->create([
+            'name' => 'Operativo para listado',
+        ]);
+        Operativo::create([
+            'nombre' => $usuario->name,
+            'departamento_id' => $deptoRm->id,
+            'user_id' => $usuario->id,
+            'activo' => true,
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(GestionUsuarios::class)
+            ->set('buscar', 'Operativo para listado')
+            ->assertViewHas('usuarios', function ($usuarios) use ($usuario): bool {
+                $listado = $usuarios->getCollection()->sole();
+                $this->assertSame($usuario->id, $listado->id);
+
+                foreach (['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'] as $campo) {
+                    $this->assertArrayNotHasKey($campo, $listado->getAttributes());
+                }
+
+                foreach (['departamento', 'roles', 'operativo'] as $relacion) {
+                    $this->assertTrue($listado->relationLoaded($relacion));
+                }
+
+                DB::connection()->flushQueryLog();
+                DB::connection()->enableQueryLog();
+
+                try {
+                    $this->assertSame('RM', $listado->departamento->siglas);
+                    $this->assertSame(['Operativo'], $listado->getRoleNames()->all());
+                    $this->assertSame($usuario->name, $listado->operativo->nombre);
+                    $this->assertCount(0, DB::connection()->getQueryLog());
+                } finally {
+                    DB::connection()->disableQueryLog();
+                    DB::connection()->flushQueryLog();
+                }
+
+                return true;
+            });
+    }
+
     public function test_filtros_de_usuarios_funcionan_por_departamento_rol_y_estado(): void
     {
         $admin = User::factory()->conRol('Administrador')->create(['name' => 'Admin Principal']);

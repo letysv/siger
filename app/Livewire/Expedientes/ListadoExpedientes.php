@@ -7,6 +7,7 @@ use App\Models\Estado;
 use App\Models\Servicio;
 use App\Models\User;
 use App\Services\ExpedienteService;
+use App\Support\WindowedPaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -65,8 +66,8 @@ class ListadoExpedientes extends Component
         $usuario = $this->autorizarListado();
         $busqueda = trim($this->buscar);
 
-        $expedientes = $expedienteService->queryVisiblesPara($usuario)
-            ->with(['areaSolicitante', 'estado', 'usuario', 'folios.departamento'])
+        $expedientesQuery = $expedienteService->queryVisiblesPara($usuario)
+            ->with(['areaSolicitante', 'estado', 'folios'])
             ->withCount(['partidas', 'archivos', 'acuses'])
             ->when($busqueda !== '', function (Builder $q) use ($busqueda): void {
                 $q->where(function (Builder $sub) use ($busqueda): void {
@@ -82,8 +83,8 @@ class ListadoExpedientes extends Component
             ->when($this->viaRapidaFiltro === '1', fn (Builder $q) => $q->where('es_via_rapida', true))
             ->when($this->viaRapidaFiltro === '0', fn (Builder $q) => $q->where('es_via_rapida', false))
             ->orderByDesc('fecha_recepcion')
-            ->orderByDesc('id')
-            ->paginate(12);
+            ->orderByDesc('id');
+        $expedientes = WindowedPaginator::paginate($expedientesQuery, 12);
 
         $ejercicios = $expedienteService->queryVisiblesPara($usuario)
             ->select('ejercicio')

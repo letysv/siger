@@ -5,6 +5,7 @@ namespace App\Livewire\Usuarios;
 use App\Models\Departamento;
 use App\Models\User;
 use App\Services\UsuarioService;
+use App\Support\WindowedPaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -232,8 +233,9 @@ class GestionUsuarios extends Component
 
         $busqueda = trim($this->buscar);
 
-        $usuarios = User::query()
-            ->with(['departamento', 'roles', 'operativo'])
+        $usuariosQuery = User::query()
+            ->select(['id', 'name', 'username', 'email', 'departamento_id', 'activo'])
+            ->with(['departamento:id,nombre,siglas', 'roles:id,name,guard_name', 'operativo:id,user_id,nombre'])
             ->when($busqueda !== '', function (Builder $q) use ($busqueda): void {
                 $q->where(function (Builder $sub) use ($busqueda): void {
                     $sub->where('name', 'like', "%{$busqueda}%")
@@ -252,8 +254,8 @@ class GestionUsuarios extends Component
             })
             ->when($this->estadoFiltro === 'activos', fn (Builder $q) => $q->where('activo', true))
             ->when($this->estadoFiltro === 'inactivos', fn (Builder $q) => $q->where('activo', false))
-            ->orderBy('name')
-            ->paginate(12);
+            ->orderBy('name');
+        $usuarios = WindowedPaginator::paginate($usuariosQuery, 12);
 
         $departamentos = Departamento::query()
             ->orderByDesc('activo')
@@ -265,15 +267,24 @@ class GestionUsuarios extends Component
             ->orderBy('name')
             ->pluck('name');
 
+        $resumen = User::query()
+            ->selectRaw(
+                'COUNT(*) as total, '.
+                'COALESCE(SUM(CASE WHEN activo = 1 THEN 1 ELSE 0 END), 0) as activos, '.
+                'COALESCE(SUM(CASE WHEN activo = 0 THEN 1 ELSE 0 END), 0) as inactivos, '.
+                'COALESCE(SUM(CASE WHEN departamento_id IS NULL THEN 1 ELSE 0 END), 0) as sin_departamento'
+            )
+            ->first();
+
         return view('livewire.usuarios.gestion-usuarios', [
             'usuarios' => $usuarios,
             'departamentos' => $departamentos,
             'rolesDisponibles' => $roles,
             'resumen' => [
-                'total' => User::count(),
-                'activos' => User::where('activo', true)->count(),
-                'inactivos' => User::where('activo', false)->count(),
-                'sin_departamento' => User::whereNull('departamento_id')->count(),
+                'total' => (int) $resumen->total,
+                'activos' => (int) $resumen->activos,
+                'inactivos' => (int) $resumen->inactivos,
+                'sin_departamento' => (int) $resumen->sin_departamento,
             ],
         ]);
     }

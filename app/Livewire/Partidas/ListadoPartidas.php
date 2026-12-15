@@ -11,6 +11,7 @@ use App\Models\TipoServicio;
 use App\Models\User;
 use App\Services\ExpedienteService;
 use App\Services\PartidaService;
+use App\Support\WindowedPaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -679,7 +680,7 @@ class ListadoPartidas extends Component
 
         $baseQuery = $partidaService->queryVisiblesPara($usuario);
 
-        $partidas = (clone $baseQuery)
+        $partidasQuery = (clone $baseQuery)
             ->with([
                 'servicio.areaSolicitante',
                 'tipoServicio',
@@ -708,8 +709,8 @@ class ListadoPartidas extends Component
                 $q->whereHas('servicio', fn (Builder $s) => $s->where('ejercicio', (int) $this->ejercicioFiltro));
             })
             ->when(is_numeric($this->expedienteFiltro), fn (Builder $q) => $q->where('servicio_id', (int) $this->expedienteFiltro))
-            ->orderByDesc('id')
-            ->paginate(12);
+            ->orderByDesc('id');
+        $partidas = WindowedPaginator::paginate($partidasQuery, 12);
 
         $departamentos = Departamento::orderBy('nombre')->get();
         $departamentosActivos = $departamentos->where('activo', true)
@@ -763,7 +764,8 @@ class ListadoPartidas extends Component
                 ->get()
             : collect();
 
-        $estadosIndexados = Estado::pluck('id', 'clave');
+        $estados = Estado::orderBy('id')->get();
+        $estadosIndexados = $estados->pluck('id', 'clave');
         $ejercicios = (clone $baseQuery)
             ->join('servicios', 'servicios.id', '=', 'partidas.servicio_id')
             ->select('servicios.ejercicio')
@@ -778,6 +780,30 @@ class ListadoPartidas extends Component
             ? $tiposServicioActivos->firstWhere('id', (int) $this->preparacionForm['tipo_servicio_id'])
             : null;
 
+        $pendientesEstados = array_values(array_filter([
+            $estadosIndexados['REGISTRADO'] ?? null,
+            $estadosIndexados['EN_REVISION'] ?? null,
+        ]));
+        $enProcesoEstados = array_values(array_filter([
+            $estadosIndexados['TURNADO'] ?? null,
+            $estadosIndexados['EN_ATENCION'] ?? null,
+            $estadosIndexados['DEVUELTO_AREA'] ?? null,
+        ]));
+        $pendientesEstadosSql = $pendientesEstados === []
+            ? 'NULL'
+            : implode(',', array_map('intval', $pendientesEstados));
+        $enProcesoEstadosSql = $enProcesoEstados === []
+            ? 'NULL'
+            : implode(',', array_map('intval', $enProcesoEstados));
+        $estadoConcluidoId = (int) ($estadosIndexados['CONCLUIDO'] ?? 0);
+
+        $resumen = (clone $baseQuery)->selectRaw(
+            'COUNT(*) as total, '.
+            'COALESCE(SUM(CASE WHEN servicio_folio_id IS NULL AND estado_id IN ('.$pendientesEstadosSql.') THEN 1 ELSE 0 END), 0) as pendientes_turnar, '.
+            'COALESCE(SUM(CASE WHEN estado_id IN ('.$enProcesoEstadosSql.') THEN 1 ELSE 0 END), 0) as en_proceso, '.
+            'COALESCE(SUM(CASE WHEN estado_id = '.$estadoConcluidoId.' THEN 1 ELSE 0 END), 0) as concluidas'
+        )->first();
+
         return view('livewire.partidas.listado-partidas', [
             'partidas' => $partidas,
             'accionesPorPartida' => $accionesPorPartida,
@@ -785,31 +811,17 @@ class ListadoPartidas extends Component
             'departamentosActivos' => $departamentosActivos,
             'tiposServicioActivos' => $tiposServicioActivos,
             'requiereCantidadPreparacion' => $tipoPreparacion?->requiere_cantidad ?? false,
-            'estados' => Estado::orderBy('id')->get(),
+            'estados' => $estados,
             'ejercicios' => $ejercicios,
             'partidaModal' => $partidaModal,
             'destinosTurnado' => $destinosTurnado,
             'operativosDisponibles' => $operativosDisponibles,
             'esEntregaAdqModal' => $partidaModal !== null && $partidaService->esEntregaAdquisiciones($partidaModal),
             'resumen' => [
-                'total' => (clone $baseQuery)->count(),
-                'pendientes_turnar' => (clone $baseQuery)
-                    ->whereNull('servicio_folio_id')
-                    ->whereIn('estado_id', array_filter([
-                        $estadosIndexados['REGISTRADO'] ?? null,
-                        $estadosIndexados['EN_REVISION'] ?? null,
-                    ]))
-                    ->count(),
-                'en_proceso' => (clone $baseQuery)
-                    ->whereIn('estado_id', array_filter([
-                        $estadosIndexados['TURNADO'] ?? null,
-                        $estadosIndexados['EN_ATENCION'] ?? null,
-                        $estadosIndexados['DEVUELTO_AREA'] ?? null,
-                    ]))
-                    ->count(),
-                'concluidas' => (clone $baseQuery)
-                    ->where('estado_id', $estadosIndexados['CONCLUIDO'] ?? 0)
-                    ->count(),
+                'total' => (int) $resumen->total,
+                'pendientes_turnar' => (int) $resumen->pendientes_turnar,
+                'en_proceso' => (int) $resumen->en_proceso,
+                'concluidas' => (int) $resumen->concluidas,
             ],
         ]);
     }

@@ -110,11 +110,12 @@
                         <tbody class="divide-y divide-slate-100 bg-white">
                             @forelse ($solicitudes as $sol)
                                 @php
-                                    $puedeEditar = \Illuminate\Support\Facades\Gate::allows('update', $sol);
-                                    $puedeEnviar = \Illuminate\Support\Facades\Gate::allows('enviar', $sol);
-                                    $puedeSolicitarInfo = \Illuminate\Support\Facades\Gate::allows('solicitarInformacion', $sol);
-                                    $puedeAutorizar = \Illuminate\Support\Facades\Gate::allows('autorizar', $sol);
-                                    $puedeRechazar = \Illuminate\Support\Facades\Gate::allows('rechazar', $sol);
+                                    $acciones = $accionesPorSolicitud[$sol->id];
+                                    $puedeEditar = $acciones['editar'];
+                                    $puedeEnviar = $acciones['enviar'];
+                                    $puedeSolicitarInfo = $acciones['solicitar_informacion'];
+                                    $puedeAutorizar = $acciones['autorizar'];
+                                    $puedeRechazar = $acciones['rechazar'];
                                     $etiquetaEstado = match ($sol->estado) {
                                         'BORRADOR' => 'Borrador',
                                         'ENVIADA' => 'Enviada',
