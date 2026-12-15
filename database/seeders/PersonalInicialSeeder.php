@@ -19,7 +19,7 @@ class PersonalInicialSeeder extends Seeder
         $hashTemporal = Hash::make('password');
 
         DB::transaction(function () use ($hashTemporal): void {
-            $departamentos = Departamento::whereIn('siglas', ['RM', 'SG', 'ADQ'])
+            $departamentos = Departamento::whereIn('siglas', ['RM', 'SG', 'ADQ', Departamento::SIGLAS_DIRECCION])
                 ->get()
                 ->keyBy('siglas');
 
@@ -82,11 +82,11 @@ class PersonalInicialSeeder extends Seeder
     {
         return [
             // Dirección de Recursos Materiales y Servicios Generales
-            ['nombre' => 'Ana Patricia González Bautista', 'username' => 'agonzalez', 'rol' => 'Administrador', 'departamento' => null],
-            ['nombre' => 'Luis Uriel Valerio Martínez', 'username' => 'lvalerio', 'rol' => 'Recepción/Coordinador', 'departamento' => null],
-            ['nombre' => 'Sinaid Rodríguez López', 'username' => 'srodriguez', 'rol' => 'Recepción/Coordinador', 'departamento' => null],
-            ['nombre' => 'José Luis Barrera Barradas', 'username' => 'jbarrera', 'rol' => 'Operativo', 'departamento' => null],
-            ['nombre' => 'Eduardo Lorenzana Tejeda', 'username' => 'elorenzana', 'rol' => 'Operativo', 'departamento' => null],
+            ['nombre' => 'Ana Patricia González Bautista', 'username' => 'agonzalez', 'rol' => 'Administrador', 'departamento' => Departamento::SIGLAS_DIRECCION],
+            ['nombre' => 'Luis Uriel Valerio Martínez', 'username' => 'lvalerio', 'rol' => 'Recepción/Coordinador', 'departamento' => Departamento::SIGLAS_DIRECCION],
+            ['nombre' => 'Sinaid Rodríguez López', 'username' => 'srodriguez', 'rol' => 'Recepción/Coordinador', 'departamento' => Departamento::SIGLAS_DIRECCION],
+            ['nombre' => 'José Luis Barrera Barradas', 'username' => 'jbarrera', 'rol' => 'Operativo', 'departamento' => Departamento::SIGLAS_DIRECCION],
+            ['nombre' => 'Eduardo Lorenzana Tejeda', 'username' => 'elorenzana', 'rol' => 'Operativo', 'departamento' => Departamento::SIGLAS_DIRECCION],
 
             
             // Departamento de Recursos Materiales (RM)
@@ -130,7 +130,6 @@ class PersonalInicialSeeder extends Seeder
             ['nombre' => 'Ángel Hernández', 'username' => 'ahernandez', 'rol' => 'Operativo', 'departamento' => 'SG'],
             ['nombre' => 'Julio Montalvo', 'username' => 'jmontalvo', 'rol' => 'Operativo', 'departamento' => 'SG'],
             ['nombre' => 'Francisco Quiroz', 'username' => 'fquiroz', 'rol' => 'Operativo', 'departamento' => 'SG'],
-
             // Departamento de Adquisiciones (ADQ)
             ['nombre' => 'Antonino Jarquín Merino', 'username' => 'ajarquin', 'rol' => 'Jefe', 'departamento' => 'ADQ'],
             ['nombre' => 'Ana Patricia Figueroa Blanco', 'username' => 'afigueroa', 'rol' => 'Recepción/Coordinador', 'departamento' => 'ADQ'],

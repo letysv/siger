@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -58,8 +59,10 @@ class ListadoPartidas extends Component
 
     public bool $modalDetalleAbierto = false;
 
+    #[Locked]
     public string $modoTurnado = 'turnar';
 
+    #[Locked]
     public ?int $partidaSeleccionadaId = null;
 
     public string $departamentoDestinoId = '';
@@ -72,6 +75,7 @@ class ListadoPartidas extends Component
 
     public string $operativoAsignarId = '';
 
+    #[Locked]
     public ?int $asignacionSustituirId = null;
 
     public string $operativoSustitutoId = '';
@@ -708,7 +712,9 @@ class ListadoPartidas extends Component
             ->paginate(12);
 
         $departamentos = Departamento::orderBy('nombre')->get();
-        $departamentosActivos = $departamentos->where('activo', true)->values();
+        $departamentosActivos = $departamentos->where('activo', true)
+            ->reject(fn (Departamento $depto): bool => $depto->esDireccion())
+            ->values();
         $accionesPorPartida = $this->calcularAccionesPorPartida($partidas->getCollection(), $usuario, $departamentosActivos);
 
         $partidaModal = $this->partidaSeleccionadaId !== null
@@ -736,6 +742,10 @@ class ListadoPartidas extends Component
                 'solicitudesMateriales.partidaGenerada.folio',
             ])->find($this->partidaSeleccionadaId)
             : null;
+
+        if ($partidaModal !== null) {
+            Gate::forUser($usuario)->authorize('view', $partidaModal);
+        }
 
         $destinosTurnado = ($this->modalTurnadoAbierto && $partidaModal !== null)
             ? $this->destinosPermitidosPara($partidaModal, $this->modoTurnado, $departamentosActivos)
@@ -826,7 +836,8 @@ class ListadoPartidas extends Component
             return $partida->departamento_id !== null;
         }
 
-        return $usuario->departamento_id !== null
+        return ! $usuario->esRecepcionCentral()
+            && $usuario->departamento_id !== null
             && $usuario->hasAnyRole(['Jefe', 'Recepción/Coordinador'])
             && (int) $partida->departamento_id === (int) $usuario->departamento_id;
     }
@@ -849,7 +860,7 @@ class ListadoPartidas extends Component
         $esJefe = $usuario->hasRole('Jefe');
         $esRecepcionCoord = $usuario->hasRole('Recepción/Coordinador');
         $esOperativo = $usuario->hasRole('Operativo');
-        $esRecepcionCentral = $usuario->departamento_id === null && $esRecepcionCoord;
+        $esRecepcionCentral = $usuario->esRecepcionCentral();
 
         $permEditar = $usuario->checkPermissionTo('partidas.editar', 'web');
         $permTurnar = $usuario->checkPermissionTo('partidas.turnar', 'web');
@@ -861,7 +872,8 @@ class ListadoPartidas extends Component
         $permConcluir = $usuario->checkPermissionTo('partidas.concluir', 'web');
         $permCancelar = $usuario->checkPermissionTo('partidas.cancelar', 'web');
 
-        $deptoUsuarioActivo = $usuario->departamento_id !== null
+        $deptoUsuarioActivo = ! $esRecepcionCentral
+            && $usuario->departamento_id !== null
             && $departamentosActivos->contains('id', $usuario->departamento_id);
 
         $mapa = [];
@@ -869,7 +881,8 @@ class ListadoPartidas extends Component
         foreach ($partidas as $partida) {
             $estadoClave = $partida->estado?->clave;
             $sinFolio = $partida->servicio_folio_id === null;
-            $mismoDepto = $usuario->departamento_id !== null
+            $mismoDepto = ! $esRecepcionCentral
+                && $usuario->departamento_id !== null
                 && (int) $partida->departamento_id === (int) $usuario->departamento_id;
             $esViaRapida = (bool) $partida->servicio?->es_via_rapida;
             $tieneDevolucionAbierta = $partida->devoluciones->isNotEmpty();
@@ -940,7 +953,8 @@ class ListadoPartidas extends Component
     {
         $lista = $departamentosActivos ?? Departamento::where('activo', true)->orderBy('nombre')->get();
 
-        return $lista->filter(fn (Departamento $depto): bool => Gate::allows($ability, [$partida, $depto]))->values();
+        return $lista->filter(fn (Departamento $depto): bool => ! $depto->esDireccion()
+            && Gate::allows($ability, [$partida, $depto]))->values();
     }
 
     private function autorizarListado(): User

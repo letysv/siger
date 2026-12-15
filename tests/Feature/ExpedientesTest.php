@@ -110,6 +110,7 @@ class ExpedientesTest extends TestCase
         $deptoRm = Departamento::where('siglas', 'RM')->firstOrFail();
         $deptoSg = Departamento::where('siglas', 'SG')->firstOrFail();
         $estadoRegistrado = Estado::where('clave', 'REGISTRADO')->firstOrFail();
+        $estadoTurnado = Estado::where('clave', 'TURNADO')->firstOrFail();
 
         $jefeRm = User::factory()->enDepartamento($deptoRm)->conRol('Jefe')->create();
         $operativoUser = User::factory()->enDepartamento($deptoRm)->conRol('Operativo')->create();
@@ -126,7 +127,7 @@ class ExpedientesTest extends TestCase
             'servicio_id' => $expSg->id,
             'numero_partida' => 1,
             'departamento_id' => $deptoSg->id,
-            'estado_id' => $estadoRegistrado->id,
+            'estado_id' => $estadoTurnado->id,
         ]);
         Storage::disk('local')->put('servicios/2026/sg/doc.pdf', 'contenido-sg');
         $archivoSg = ServicioArchivo::create([
@@ -142,14 +143,14 @@ class ExpedientesTest extends TestCase
             'numero_partida' => 1,
             'departamento_id' => $deptoRm->id,
             'concepto' => 'Partida visible para RM',
-            'estado_id' => $estadoRegistrado->id,
+            'estado_id' => $estadoTurnado->id,
         ]);
         Partida::factory()->create([
             'servicio_id' => $expCompartido->id,
             'numero_partida' => 2,
             'departamento_id' => $deptoSg->id,
             'concepto' => 'Partida oculta de SG',
-            'estado_id' => $estadoRegistrado->id,
+            'estado_id' => $estadoTurnado->id,
         ]);
 
         // Jefe RM solo ve el compartido y no accede al exclusivo de SG ni a su archivo

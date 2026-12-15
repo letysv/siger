@@ -50,6 +50,7 @@ class PartidaPolicy
     public function turnar(User $user, Partida $partida, Departamento $destino): bool
     {
         if (! $this->permits($user, 'partidas.turnar') || ! $destino->activo
+            || $destino->esDireccion()
             || ! $this->stateIs($partida, ['REGISTRADO', 'EN_REVISION'])
             || $partida->servicio_folio_id !== null) {
             return false;
@@ -67,6 +68,7 @@ class PartidaPolicy
         return $this->permits($user, 'partidas.returnar')
             && $this->generalAccess($user)
             && $destino->activo
+            && ! $destino->esDireccion()
             && $partida->departamento_id !== null
             && (int) $partida->departamento_id !== (int) $destino->id
             && $partida->servicio_folio_id !== null

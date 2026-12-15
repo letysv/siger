@@ -142,17 +142,47 @@ class UsuariosTest extends TestCase
         $this->assertAuthenticatedAs($usuario);
     }
 
-    public function test_personal_inicial_seeder_carga_54_usuarios_y_38_operativos_sin_correo(): void
+    public function test_personal_inicial_seeder_carga_53_usuarios_y_39_operativos_sin_correo(): void
     {
         $this->seed(PersonalInicialSeeder::class);
         // Idempotente al ejecutarse dos veces
         $this->seed(PersonalInicialSeeder::class);
 
-        $this->assertSame(54, User::count());
-        $this->assertSame(54, User::whereNull('email')->whereNotNull('username')->count());
-        $this->assertSame(38, Operativo::whereNotNull('user_id')->count());
+        $direccion = Departamento::where('siglas', Departamento::SIGLAS_DIRECCION)->firstOrFail();
 
-        $this->assertDatabaseHas('users', ['username' => 'agonzalez', 'email' => null, 'departamento_id' => null]);
+        $this->assertSame(4, Departamento::count());
+        $this->assertSame(53, User::count());
+        $this->assertSame(53, User::whereNull('email')->whereNotNull('username')->count());
+        $this->assertSame(39, Operativo::whereNotNull('user_id')->count());
+        $this->assertSame(5, User::where('departamento_id', $direccion->id)->count());
+        $this->assertSame(2, Operativo::where('departamento_id', $direccion->id)->count());
+        $this->assertTrue($direccion->activo);
+        $this->assertTrue($direccion->esProtegido());
+
+        foreach ([
+            'agonzalez' => 'Administrador',
+            'lvalerio' => 'Recepción/Coordinador',
+            'srodriguez' => 'Recepción/Coordinador',
+            'jbarrera' => 'Operativo',
+            'elorenzana' => 'Operativo',
+        ] as $username => $rol) {
+            $usuario = User::where('username', $username)->firstOrFail();
+            $this->assertSame($direccion->id, $usuario->departamento_id);
+            $this->assertNull($usuario->email);
+            $this->assertTrue($usuario->activo);
+            $this->assertSame([$rol], $usuario->getRoleNames()->all());
+            $this->assertSame($rol === 'Recepción/Coordinador', $usuario->esRecepcionCentral());
+
+            if ($rol === 'Operativo') {
+                $this->assertDatabaseHas('cat_operativos', [
+                    'user_id' => $usuario->id,
+                    'departamento_id' => $direccion->id,
+                    'activo' => true,
+                ]);
+            }
+        }
+
+        $this->assertDatabaseMissing('users', ['username' => 'rsedeno']);
         $this->assertDatabaseHas('users', ['username' => 'jmartinez', 'email' => null]);
         $this->assertDatabaseHas('users', ['username' => 'jmartinezl', 'email' => null]);
         $this->assertDatabaseHas('cat_departamentos', ['siglas' => 'RM', 'titular_responsable' => 'Nazly Jazmín Delfín González']);

@@ -62,6 +62,7 @@ class RegistrarExpediente extends Component
         if ($valor
             && ! $usuario->hasAnyRole(['Super usuario', 'Administrador'])
             && $usuario->hasRole('Recepción/Coordinador')
+            && ! $usuario->esRecepcionCentral()
             && $usuario->departamento_id !== null) {
             $this->form['departamento_id'] = (string) $usuario->departamento_id;
         }
@@ -136,12 +137,17 @@ class RegistrarExpediente extends Component
 
         return view('livewire.expedientes.registrar-expediente', [
             'areas' => Area::where('activo', true)->orderBy('nombre')->get(),
-            'departamentos' => Departamento::where('activo', true)->orderBy('nombre')->get(),
+            'departamentos' => Departamento::where('activo', true)
+                ->where('siglas', '!=', Departamento::SIGLAS_DIRECCION)
+                ->orderBy('nombre')
+                ->get(),
             'tiposServicio' => $tiposServicio,
             'requiereCantidad' => $tipoSeleccionado?->requiere_cantidad ?? false,
             'posiblesDuplicados' => $posiblesDuplicados,
             'esGeneral' => $esGeneral,
-            'departamentoUsuarioId' => $usuario->departamento_id,
+            'departamentoUsuarioId' => $usuario->esRecepcionCentral()
+                ? null
+                : $usuario->departamento_id,
         ]);
     }
 }

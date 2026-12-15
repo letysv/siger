@@ -100,6 +100,15 @@ class User extends Authenticatable
         return $this->belongsTo(\App\Models\Departamento::class, 'departamento_id');
     }
 
+    public function esRecepcionCentral(): bool
+    {
+        return $this->hasRole('Recepción/Coordinador')
+            && (
+                $this->departamento_id === null
+                || $this->departamento?->esDireccion() === true
+            );
+    }
+
     public function operativo(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
         return $this->hasOne(\App\Models\Operativo::class, 'user_id');

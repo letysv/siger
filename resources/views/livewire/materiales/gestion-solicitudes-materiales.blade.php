@@ -10,16 +10,20 @@
                 </p>
             </div>
 
-            @if ($puedeCrear)
-                <x-button type="button" wire:click="abrirCrear">
-                    + Nueva solicitud
-                </x-button>
-            @endif
+
         </div>
     </x-slot>
 
     <div class="py-8">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            @if ($puedeCrear)
+                <div class="flex justify-end">
+                    <x-button type="button" wire:click="abrirCrear">
+                        + Nueva solicitud
+                    </x-button>
+                </div>
+            @endif
+
             {{-- Indicadores rápidos --}}
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
