@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DocumentoExpedienteController;
+use App\Livewire\Auditoria\BitacoraAuditoria;
 use App\Livewire\Catalogos\GestionCatalogos;
 use App\Livewire\Expedientes\DetalleExpediente;
 use App\Livewire\Expedientes\ListadoExpedientes;
@@ -9,6 +10,7 @@ use App\Livewire\Materiales\GestionSolicitudesMateriales;
 use App\Livewire\Partidas\ListadoPartidas;
 use App\Livewire\Usuarios\GestionUsuarios;
 use App\Models\Area;
+use App\Models\RegistroBitacora;
 use App\Models\Servicio;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -82,4 +84,8 @@ Route::middleware([
     Route::get('/solicitudes-materiales', GestionSolicitudesMateriales::class)
         ->name('solicitudes-materiales.index')
         ->middleware('can:solicitudes_materiales.ver');
+
+    Route::get('/auditoria', BitacoraAuditoria::class)
+        ->name('auditoria.index')
+        ->can('viewAny', RegistroBitacora::class);
 });

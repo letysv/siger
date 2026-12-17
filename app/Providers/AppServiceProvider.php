@@ -11,6 +11,7 @@ use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -32,9 +33,18 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Event::listen(Login::class, function (Login $event): void {
+            $request = request();
+            $userAgent = $request->userAgent();
+
             activity('autenticacion')
                 ->causedBy($event->user)
-                ->withProperties(['guard' => $event->guard])
+                ->withProperties([
+                    'guard' => $event->guard,
+                    'ip' => $request->ip(),
+                    'user_agent' => $userAgent !== null && $userAgent !== ''
+                        ? Str::limit($userAgent, 255, '')
+                        : null,
+                ])
                 ->log('Inicio de sesión');
         });
     }
