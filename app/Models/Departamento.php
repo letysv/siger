@@ -13,7 +13,9 @@ class Departamento extends Model
     use HasFactory;
     use LogsActivity;
 
-    public const SIGLAS_PROTEGIDAS = ['RM', 'SG', 'ADQ'];
+    public const SIGLAS_DIRECCION = 'DRMSG';
+
+    public const SIGLAS_PROTEGIDAS = [ 'RM', 'SG', 'ADQ',  self::SIGLAS_DIRECCION,];
 
     protected $table = 'cat_departamentos';
 
@@ -38,6 +40,11 @@ class Departamento extends Model
     public function esProtegido(): bool
     {
         return in_array(strtoupper((string) $this->siglas), self::SIGLAS_PROTEGIDAS, true);
+    }
+
+    public function esDireccion(): bool
+    {
+        return strtoupper((string) $this->siglas) === self::SIGLAS_DIRECCION;
     }
 
     public function usuarios(): HasMany { return $this->hasMany(User::class, 'departamento_id'); }

@@ -10,16 +10,20 @@
                 </p>
             </div>
 
-            @if ($puedeCrear)
-                <x-button type="button" wire:click="abrirCrear">
-                    + Nueva solicitud
-                </x-button>
-            @endif
+
         </div>
     </x-slot>
 
     <div class="py-8">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            @if ($puedeCrear)
+                <div class="flex justify-end">
+                    <x-button type="button" wire:click="abrirCrear">
+                        + Nueva solicitud
+                    </x-button>
+                </div>
+            @endif
+
             {{-- Indicadores rápidos --}}
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
@@ -106,11 +110,12 @@
                         <tbody class="divide-y divide-slate-100 bg-white">
                             @forelse ($solicitudes as $sol)
                                 @php
-                                    $puedeEditar = \Illuminate\Support\Facades\Gate::allows('update', $sol);
-                                    $puedeEnviar = \Illuminate\Support\Facades\Gate::allows('enviar', $sol);
-                                    $puedeSolicitarInfo = \Illuminate\Support\Facades\Gate::allows('solicitarInformacion', $sol);
-                                    $puedeAutorizar = \Illuminate\Support\Facades\Gate::allows('autorizar', $sol);
-                                    $puedeRechazar = \Illuminate\Support\Facades\Gate::allows('rechazar', $sol);
+                                    $acciones = $accionesPorSolicitud[$sol->id];
+                                    $puedeEditar = $acciones['editar'];
+                                    $puedeEnviar = $acciones['enviar'];
+                                    $puedeSolicitarInfo = $acciones['solicitar_informacion'];
+                                    $puedeAutorizar = $acciones['autorizar'];
+                                    $puedeRechazar = $acciones['rechazar'];
                                     $etiquetaEstado = match ($sol->estado) {
                                         'BORRADOR' => 'Borrador',
                                         'ENVIADA' => 'Enviada',

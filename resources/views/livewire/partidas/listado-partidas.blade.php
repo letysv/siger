@@ -437,7 +437,7 @@
                         </p>
                         <div>
                             <x-label for="obs_devolucion" value="Observaciones obligatorias *" />
-                            <textarea id="obs_devolucion" rows="3" wire:model="observacionesDevolucion"
+                            <textarea id="obs_devolucion" rows="3" wire:model="observacionesDevolucion" required
                                       class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm"></textarea>
                             <x-input-error for="observacionesDevolucion" class="mt-1" />
                         </div>

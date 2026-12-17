@@ -54,12 +54,13 @@ class PartidaService
         return Partida::query()->where(function (Builder $query) use ($usuario): void {
             $query->whereRaw('1 = 0');
 
-            if ($usuario->departamento_id === null && $usuario->hasRole('Recepción/Coordinador')) {
+            if ($usuario->esRecepcionCentral()) {
                 $query->orWhereNull('departamento_id')
                     ->orWhereHas('servicio', fn (Builder $s) => $s->where('usuario_id', $usuario->id));
             }
 
-            if ($usuario->departamento_id !== null
+            if (! $usuario->esRecepcionCentral()
+                && $usuario->departamento_id !== null
                 && $usuario->hasAnyRole(['Jefe', 'Recepción/Coordinador'])) {
                 $query->orWhere(function (Builder $deptQuery) use ($usuario): void {
                     $deptQuery->where('departamento_id', $usuario->departamento_id)
@@ -104,6 +105,10 @@ class PartidaService
 
             if (! Gate::forUser($usuario)->allows('turnar', [$partidaBloqueada, $destinoActual])) {
                 throw new AuthorizationException('La partida o el departamento destino ya no cumplen las condiciones para el turnado.');
+            }
+
+            if ($destinoActual->esDireccion()) {
+                throw new AuthorizationException('Dirección no está habilitada como destino operativo de turnado.');
             }
 
             $this->validarInformacionObligatoriaAntesDeTurnar($partidaBloqueada);
@@ -157,6 +162,10 @@ class PartidaService
 
             if (! Gate::forUser($usuario)->allows('returnar', [$partidaBloqueada, $destinoActual])) {
                 throw new AuthorizationException('La partida o el departamento destino ya no cumplen las condiciones para el re-turnado.');
+            }
+
+            if ($destinoActual->esDireccion()) {
+                throw new AuthorizationException('Dirección no está habilitada como destino operativo de re-turnado.');
             }
 
             $ahora = now();
@@ -861,6 +870,10 @@ class PartidaService
 
     private function obtenerOGenerarFolio(Servicio $servicio, Departamento $destino, CarbonInterface $fecha): ServicioFolio
     {
+        if ($destino->esDireccion()) {
+            throw new AuthorizationException('Dirección no está habilitada para generar folios departamentales.');
+        }
+
         $folioExistente = ServicioFolio::where('servicio_id', $servicio->id)
             ->where('departamento_id', $destino->id)
             ->lockForUpdate()

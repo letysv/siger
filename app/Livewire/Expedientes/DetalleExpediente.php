@@ -10,6 +10,7 @@ use App\Models\ServicioAcuse;
 use App\Models\TipoServicio;
 use App\Models\User;
 use App\Services\ExpedienteService;
+use App\Services\PartidaService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -303,9 +304,12 @@ class DetalleExpediente extends Component
             : 'El acuse se registró correctamente.';
     }
 
-    public function render(): View
+    public function render(PartidaService $partidaService): View
     {
         Gate::authorize('view', $this->servicio);
+
+        /** @var User $usuario */
+        $usuario = Auth::user();
 
         $expediente = Servicio::with([
             'areaSolicitante',
@@ -315,23 +319,28 @@ class DetalleExpediente extends Component
             'archivos',
             'acuses.sustituto',
             'acuses.usuarioSustitucion',
+        ])->withCount([
+            'partidas as partidas_devueltas_count' => fn ($query) => $query->whereHas(
+                'estado',
+                fn ($estado) => $estado->where('clave', 'DEVUELTO_AREA')
+            ),
         ])->findOrFail($this->servicio->getKey());
 
-        $partidasVisibles = $expediente->partidas()
+        $partidasVisibles = $partidaService->queryVisiblesPara($usuario)
+            ->where('servicio_id', $expediente->id)
             ->with(['tipoServicio', 'departamento', 'estado', 'folio'])
             ->orderBy('numero_partida')
-            ->get()
-            ->filter(fn (Partida $partida): bool => Gate::allows('view', $partida))
-            ->values();
+            ->get();
 
-        $tiposServicio = TipoServicio::where('activo', true)->orderBy('descripcion')->get();
+        $tiposServicio = $this->modalPartidaAbierto
+            ? TipoServicio::where('activo', true)->orderBy('descripcion')->get()
+            : collect();
+        $departamentos = $this->modalPartidaAbierto
+            ? Departamento::where('activo', true)->orderBy('nombre')->get()
+            : collect();
         $tipoSeleccionado = is_numeric($this->partidaForm['tipo_servicio_id'])
             ? $tiposServicio->firstWhere('id', (int) $this->partidaForm['tipo_servicio_id'])
             : null;
-
-        $partidasDevueltasCount = $expediente->partidas()
-            ->whereHas('estado', fn ($q) => $q->where('clave', 'DEVUELTO_AREA'))
-            ->count();
 
         $acusesVigentes = $expediente->acuses->filter(fn (ServicioAcuse $a): bool => $a->sustituto === null)->values();
         $acusesHistoricos = $expediente->acuses->filter(fn (ServicioAcuse $a): bool => $a->sustituto !== null)->values();
@@ -346,12 +355,12 @@ class DetalleExpediente extends Component
         return view('livewire.expedientes.detalle-expediente', [
             'expediente' => $expediente,
             'partidas' => $partidasVisibles,
-            'partidasDevueltasCount' => $partidasDevueltasCount,
+            'partidasDevueltasCount' => (int) $expediente->partidas_devueltas_count,
             'acusesVigentes' => $acusesVigentes,
             'acusesHistoricos' => $acusesHistoricos,
             'areasDisponibles' => $areasDisponibles,
             'tiposServicio' => $tiposServicio,
-            'departamentos' => Departamento::where('activo', true)->orderBy('nombre')->get(),
+            'departamentos' => $departamentos,
             'requiereCantidad' => $tipoSeleccionado?->requiere_cantidad ?? false,
             'puedeEditarExpediente' => Gate::allows('update', $expediente),
             'puedeAgregarPartida' => Gate::allows('create', [Partida::class, $expediente]),

@@ -9,8 +9,10 @@ use App\Models\SolicitudMaterial;
 use App\Models\TipoServicio;
 use App\Models\User;
 use App\Services\SolicitudMaterialService;
+use App\Support\WindowedPaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -414,17 +416,14 @@ class GestionSolicitudesMateriales extends Component
 
         $baseQuery = $service->queryVisiblesPara($usuario);
 
-        $solicitudes = (clone $baseQuery)
+        $solicitudesQuery = (clone $baseQuery)
             ->with([
-                'partidaOriginal.servicio',
                 'partidaOriginal.departamento',
                 'partidaOriginal.folio',
                 'partidaOriginal.estado',
                 'partidaGenerada.estado',
                 'partidaGenerada.folio',
-                'partidaGenerada.departamento',
                 'solicitante',
-                'resolutor',
             ])
             ->when($busqueda !== '', function (Builder $q) use ($busqueda): void {
                 $q->where(function (Builder $sub) use ($busqueda): void {
@@ -445,8 +444,9 @@ class GestionSolicitudesMateriales extends Component
             ->when($esDireccion && is_numeric($this->departamentoFiltro), function (Builder $q): void {
                 $q->whereHas('partidaOriginal', fn (Builder $p) => $p->where('departamento_id', (int) $this->departamentoFiltro));
             })
-            ->orderByDesc('id')
-            ->paginate(12);
+            ->orderByDesc('id');
+        $solicitudes = WindowedPaginator::paginate($solicitudesQuery, 12);
+        $accionesPorSolicitud = $this->calcularAccionesPorSolicitud($solicitudes->getCollection(), $usuario);
 
         $solicitudModal = $this->solicitudSeleccionadaId !== null
             ? SolicitudMaterial::with([
@@ -463,9 +463,9 @@ class GestionSolicitudesMateriales extends Component
             ])->find($this->solicitudSeleccionadaId)
             : null;
 
-        $estadosIds = Estado::whereIn('clave', ['EN_ATENCION', 'CONCLUIDO'])->pluck('id', 'clave');
-        $estadoEnAtencionId = $estadosIds['EN_ATENCION'] ?? null;
-        $estadoConcluidoId = $estadosIds['CONCLUIDO'] ?? null;
+        $estadosIndexados = Estado::whereIn('clave', ['EN_ATENCION', 'CONCLUIDO'])->pluck('id', 'clave');
+        $estadoEnAtencionId = $estadosIndexados['EN_ATENCION'] ?? null;
+        $estadoConcluidoId = $estadosIndexados['CONCLUIDO'] ?? null;
 
         $partidasElegibles = ($puedeCrear && $this->modalFormularioAbierto && $this->solicitudEditandoId === null && $estadoEnAtencionId !== null)
             ? Partida::query()
@@ -484,19 +484,25 @@ class GestionSolicitudesMateriales extends Component
             ? $tiposServicioActivos->firstWhere('id', (int) $this->autorizacionForm['tipo_servicio_id'])
             : null;
 
-        $resumenRow = (clone $baseQuery)
-            ->toBase()
-            ->selectRaw(
-                "COUNT(*) as total,
-                COALESCE(SUM(CASE WHEN estado = 'ENVIADA' THEN 1 ELSE 0 END), 0) as enviadas,
-                COALESCE(SUM(CASE WHEN estado IN ('BORRADOR', 'INFORMACION_REQUERIDA') THEN 1 ELSE 0 END), 0) as borradores_aclaracion,
-                COALESCE(SUM(CASE WHEN estado = 'AUTORIZADA' THEN 1 ELSE 0 END), 0) as autorizadas,
-                COALESCE(SUM(CASE WHEN estado = 'RECHAZADA' THEN 1 ELSE 0 END), 0) as rechazadas"
-            )
-            ->first();
+        $adqConcluidasSql = $estadoConcluidoId === null
+            ? '0'
+            : 'COALESCE(SUM(CASE WHEN solicitudes_materiales.estado = \'AUTORIZADA\' AND EXISTS ('.
+                'SELECT 1 FROM partidas WHERE partidas.id = solicitudes_materiales.partida_generada_id '.
+                'AND partidas.estado_id = ?) THEN 1 ELSE 0 END), 0)';
+        $resumenBindings = $estadoConcluidoId === null ? [] : [(int) $estadoConcluidoId];
+        $resumen = (clone $baseQuery)->selectRaw(
+            'COUNT(*) as total, '.
+            'COALESCE(SUM(CASE WHEN solicitudes_materiales.estado = \'ENVIADA\' THEN 1 ELSE 0 END), 0) as enviadas, '.
+            'COALESCE(SUM(CASE WHEN solicitudes_materiales.estado IN (\'BORRADOR\', \'INFORMACION_REQUERIDA\') THEN 1 ELSE 0 END), 0) as borradores_aclaracion, '.
+            'COALESCE(SUM(CASE WHEN solicitudes_materiales.estado = \'AUTORIZADA\' THEN 1 ELSE 0 END), 0) as autorizadas, '.
+            'COALESCE(SUM(CASE WHEN solicitudes_materiales.estado = \'RECHAZADA\' THEN 1 ELSE 0 END), 0) as rechazadas, '.
+            $adqConcluidasSql.' as adq_concluidas',
+            $resumenBindings
+        )->first();
 
         return view('livewire.materiales.gestion-solicitudes-materiales', [
             'solicitudes' => $solicitudes,
+            'accionesPorSolicitud' => $accionesPorSolicitud,
             'solicitudModal' => $solicitudModal,
             'departamentos' => $esDireccion ? Departamento::orderBy('nombre')->get() : collect(),
             'partidasElegibles' => $partidasElegibles,
@@ -506,19 +512,63 @@ class GestionSolicitudesMateriales extends Component
             'esJefe' => $esJefe,
             'puedeCrear' => $puedeCrear,
             'resumen' => [
-                'total' => (int) ($resumenRow->total ?? 0),
-                'enviadas' => (int) ($resumenRow->enviadas ?? 0),
-                'borradores_aclaracion' => (int) ($resumenRow->borradores_aclaracion ?? 0),
-                'autorizadas' => (int) ($resumenRow->autorizadas ?? 0),
-                'rechazadas' => (int) ($resumenRow->rechazadas ?? 0),
-                'adq_concluidas' => $estadoConcluidoId !== null
-                    ? (clone $baseQuery)
-                        ->where('estado', 'AUTORIZADA')
-                        ->whereHas('partidaGenerada', fn (Builder $p) => $p->where('estado_id', $estadoConcluidoId))
-                        ->count()
-                    : 0,
+                'total' => (int) $resumen->total,
+                'enviadas' => (int) $resumen->enviadas,
+                'borradores_aclaracion' => (int) $resumen->borradores_aclaracion,
+                'autorizadas' => (int) $resumen->autorizadas,
+                'rechazadas' => (int) $resumen->rechazadas,
+                'adq_concluidas' => (int) $resumen->adq_concluidas,
             ],
         ]);
+    }
+
+    /**
+     * Prepara botones con las relaciones cargadas. Las acciones vuelven a autorizar con sus Policies.
+     *
+     * @param  Collection<int, SolicitudMaterial>  $solicitudes
+     * @return array<int, array<string, bool>>
+     */
+    private function calcularAccionesPorSolicitud(Collection $solicitudes, User $usuario): array
+    {
+        $esDireccion = $usuario->hasAnyRole(['Super usuario', 'Administrador']);
+        $esJefeDepartamental = $usuario->hasRole('Jefe')
+            && ! $usuario->esRecepcionCentral()
+            && $usuario->departamento_id !== null;
+        $permisos = [
+            'editar' => $usuario->checkPermissionTo('solicitudes_materiales.editar', 'web'),
+            'enviar' => $usuario->checkPermissionTo('solicitudes_materiales.enviar', 'web'),
+            'solicitar_informacion' => $usuario->checkPermissionTo('solicitudes_materiales.solicitar_informacion', 'web'),
+            'autorizar' => $usuario->checkPermissionTo('solicitudes_materiales.autorizar', 'web'),
+            'rechazar' => $usuario->checkPermissionTo('solicitudes_materiales.rechazar', 'web'),
+        ];
+        $acciones = [];
+
+        foreach ($solicitudes as $solicitud) {
+            $partida = $solicitud->partidaOriginal;
+            $enAtencion = $partida?->estado?->clave === 'EN_ATENCION';
+            $esSolicitante = (int) $solicitud->usuario_solicitante_id === (int) $usuario->id;
+            $puedeResponder = $esJefeDepartamental
+                && $partida !== null
+                && (int) $partida->departamento_id === (int) $usuario->departamento_id
+                && $enAtencion
+                && ($solicitud->estado === 'INFORMACION_REQUERIDA'
+                    || ($solicitud->estado === 'BORRADOR' && $esSolicitante));
+            $puedeResolver = $esDireccion
+                && ! $esSolicitante
+                && $solicitud->estado === 'ENVIADA'
+                && $solicitud->partida_generada_id === null
+                && $enAtencion;
+
+            $acciones[$solicitud->id] = [
+                'editar' => $permisos['editar'] && $puedeResponder,
+                'enviar' => $permisos['enviar'] && $puedeResponder,
+                'solicitar_informacion' => $permisos['solicitar_informacion'] && $puedeResolver,
+                'autorizar' => $permisos['autorizar'] && $puedeResolver,
+                'rechazar' => $permisos['rechazar'] && $puedeResolver,
+            ];
+        }
+
+        return $acciones;
     }
 
     private function autorizarModulo(): User

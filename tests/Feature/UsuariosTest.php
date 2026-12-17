@@ -149,17 +149,47 @@ class UsuariosTest extends TestCase
         );
     }
 
-    public function test_personal_inicial_seeder_carga_54_usuarios_y_38_operativos_sin_correo(): void
+    public function test_personal_inicial_seeder_carga_53_usuarios_y_39_operativos_sin_correo(): void
     {
         $this->seed(PersonalInicialSeeder::class);
         // Idempotente al ejecutarse dos veces
         $this->seed(PersonalInicialSeeder::class);
 
-        $this->assertSame(54, User::count());
-        $this->assertSame(54, User::whereNull('email')->whereNotNull('username')->count());
-        $this->assertSame(38, Operativo::whereNotNull('user_id')->count());
+        $direccion = Departamento::where('siglas', Departamento::SIGLAS_DIRECCION)->firstOrFail();
 
-        $this->assertDatabaseHas('users', ['username' => 'agonzalez', 'email' => null, 'departamento_id' => null]);
+        $this->assertSame(4, Departamento::count());
+        $this->assertSame(53, User::count());
+        $this->assertSame(53, User::whereNull('email')->whereNotNull('username')->count());
+        $this->assertSame(39, Operativo::whereNotNull('user_id')->count());
+        $this->assertSame(5, User::where('departamento_id', $direccion->id)->count());
+        $this->assertSame(2, Operativo::where('departamento_id', $direccion->id)->count());
+        $this->assertTrue($direccion->activo);
+        $this->assertTrue($direccion->esProtegido());
+
+        foreach ([
+            'agonzalez' => 'Administrador',
+            'lvalerio' => 'Recepción/Coordinador',
+            'srodriguez' => 'Recepción/Coordinador',
+            'jbarrera' => 'Operativo',
+            'elorenzana' => 'Operativo',
+        ] as $username => $rol) {
+            $usuario = User::where('username', $username)->firstOrFail();
+            $this->assertSame($direccion->id, $usuario->departamento_id);
+            $this->assertNull($usuario->email);
+            $this->assertTrue($usuario->activo);
+            $this->assertSame([$rol], $usuario->getRoleNames()->all());
+            $this->assertSame($rol === 'Recepción/Coordinador', $usuario->esRecepcionCentral());
+
+            if ($rol === 'Operativo') {
+                $this->assertDatabaseHas('cat_operativos', [
+                    'user_id' => $usuario->id,
+                    'departamento_id' => $direccion->id,
+                    'activo' => true,
+                ]);
+            }
+        }
+
+        $this->assertDatabaseMissing('users', ['username' => 'rsedeno']);
         $this->assertDatabaseHas('users', ['username' => 'jmartinez', 'email' => null]);
         $this->assertDatabaseHas('users', ['username' => 'jmartinezl', 'email' => null]);
         $this->assertDatabaseHas('cat_departamentos', ['siglas' => 'RM', 'titular_responsable' => 'Nazly Jazmín Delfín González']);
@@ -259,6 +289,52 @@ class UsuariosTest extends TestCase
 
         $this->assertFalse($usuario->fresh()->activo);
         $this->assertDatabaseMissing('sessions', ['id' => 'sesion-prueba-2']);
+    }
+
+    public function test_listado_omite_campos_sensibles_y_carga_relaciones_sin_consultas_adicionales(): void
+    {
+        $admin = User::factory()->conRol('Administrador')->create();
+        $deptoRm = Departamento::where('siglas', 'RM')->firstOrFail();
+        $usuario = User::factory()->enDepartamento($deptoRm)->conRol('Operativo')->create([
+            'name' => 'Operativo para listado',
+        ]);
+        Operativo::create([
+            'nombre' => $usuario->name,
+            'departamento_id' => $deptoRm->id,
+            'user_id' => $usuario->id,
+            'activo' => true,
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(GestionUsuarios::class)
+            ->set('buscar', 'Operativo para listado')
+            ->assertViewHas('usuarios', function ($usuarios) use ($usuario): bool {
+                $listado = $usuarios->getCollection()->sole();
+                $this->assertSame($usuario->id, $listado->id);
+
+                foreach (['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'] as $campo) {
+                    $this->assertArrayNotHasKey($campo, $listado->getAttributes());
+                }
+
+                foreach (['departamento', 'roles', 'operativo'] as $relacion) {
+                    $this->assertTrue($listado->relationLoaded($relacion));
+                }
+
+                DB::connection()->flushQueryLog();
+                DB::connection()->enableQueryLog();
+
+                try {
+                    $this->assertSame('RM', $listado->departamento->siglas);
+                    $this->assertSame(['Operativo'], $listado->getRoleNames()->all());
+                    $this->assertSame($usuario->name, $listado->operativo->nombre);
+                    $this->assertCount(0, DB::connection()->getQueryLog());
+                } finally {
+                    DB::connection()->disableQueryLog();
+                    DB::connection()->flushQueryLog();
+                }
+
+                return true;
+            });
     }
 
     public function test_filtros_de_usuarios_funcionan_por_departamento_rol_y_estado(): void

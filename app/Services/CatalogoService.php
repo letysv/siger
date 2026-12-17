@@ -82,13 +82,13 @@ class CatalogoService
         if ($departamento !== null && $departamento->esProtegido()) {
             if ($validados['siglas'] !== strtoupper((string) $departamento->siglas)) {
                 throw ValidationException::withMessages([
-                    'siglas' => 'Las siglas de los departamentos institucionales base (RM, SG, ADQ) no pueden modificarse.',
+                    'siglas' => 'Las siglas de los departamentos institucionales base ('.implode(', ', Departamento::SIGLAS_PROTEGIDAS).') no pueden modificarse.',
                 ]);
             }
 
             if (! $validados['activo']) {
                 throw ValidationException::withMessages([
-                    'activo' => 'Los departamentos institucionales base (RM, SG, ADQ) no pueden desactivarse.',
+                    'activo' => 'Los departamentos institucionales base ('.implode(', ', Departamento::SIGLAS_PROTEGIDAS).') no pueden desactivarse.',
                 ]);
             }
         }
@@ -209,7 +209,7 @@ class CatalogoService
         if ($registro instanceof Departamento && $registro->activo) {
             if ($registro->esProtegido()) {
                 throw ValidationException::withMessages([
-                    'estado' => 'Los departamentos institucionales base (RM, SG, ADQ) no pueden desactivarse.',
+                    'estado' => 'Los departamentos institucionales base ('.implode(', ', Departamento::SIGLAS_PROTEGIDAS).') no pueden desactivarse.',
                 ]);
             }
 

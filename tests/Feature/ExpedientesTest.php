@@ -170,6 +170,7 @@ class ExpedientesTest extends TestCase
         $deptoRm = Departamento::where('siglas', 'RM')->firstOrFail();
         $deptoSg = Departamento::where('siglas', 'SG')->firstOrFail();
         $estadoRegistrado = Estado::where('clave', 'REGISTRADO')->firstOrFail();
+        $estadoTurnado = Estado::where('clave', 'TURNADO')->firstOrFail();
 
         $jefeRm = User::factory()->enDepartamento($deptoRm)->conRol('Jefe')->create();
         $operativoUser = User::factory()->enDepartamento($deptoRm)->conRol('Operativo')->create();

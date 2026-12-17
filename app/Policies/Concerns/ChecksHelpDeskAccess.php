@@ -25,13 +25,13 @@ trait ChecksHelpDeskAccess
 
     protected function centralReceptionAccess(User $user): bool
     {
-        return $user->departamento_id === null
-            && $user->hasRole('Recepción/Coordinador');
+        return $user->esRecepcionCentral();
     }
 
     protected function departmentAccess(User $user, Partida $partida): bool
     {
-        return $user->departamento_id !== null
+        return ! $user->esRecepcionCentral()
+            && $user->departamento_id !== null
             && $user->hasAnyRole(['Jefe', 'Recepción/Coordinador'])
             && Partida::whereKey($partida->getKey())
                 ->where('departamento_id', $user->departamento_id)->exists();
@@ -48,7 +48,9 @@ trait ChecksHelpDeskAccess
 
     protected function readableDepartmentAccess(User $user, Partida $partida): bool
     {
-        if ($user->departamento_id === null || ! $user->hasAnyRole(['Jefe', 'Recepción/Coordinador'])) {
+        if ($user->esRecepcionCentral()
+            || $user->departamento_id === null
+            || ! $user->hasAnyRole(['Jefe', 'Recepción/Coordinador'])) {
             return false;
         }
 

@@ -8,9 +8,11 @@ use App\Models\Operativo;
 use App\Models\TipoServicio;
 use App\Models\User;
 use App\Services\CatalogoService;
+use App\Support\WindowedPaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
@@ -180,7 +182,13 @@ class GestionCatalogos extends Component
             ->orderBy('nombre')
             ->get();
 
-        $usuariosDisponibles = $this->tab === 'operativos'
+        $conteosGlobales = DB::query()
+            ->selectSub(Area::query()->selectRaw('COUNT(*)'), 'areas')
+            ->selectSub(TipoServicio::query()->selectRaw('COUNT(*)'), 'tipos_servicio')
+            ->selectSub(Operativo::query()->selectRaw('COUNT(*)'), 'operativos')
+            ->first();
+
+        $usuariosDisponibles = $this->tab === 'operativos' && $this->modalAbierto
             ? $this->consultarUsuariosDisponibles()
             : collect();
 
@@ -189,14 +197,14 @@ class GestionCatalogos extends Component
             'departamentos' => $departamentos,
             'usuariosDisponibles' => $usuariosDisponibles,
             'conteos' => [
-                'areas' => Area::count(),
-                'departamentos' => Departamento::count(),
-                'tipos_servicio' => TipoServicio::count(),
-                'operativos' => Operativo::count(),
+                'areas' => (int) $conteosGlobales->areas,
+                'departamentos' => $departamentos->count(),
+                'tipos_servicio' => (int) $conteosGlobales->tipos_servicio,
+                'operativos' => (int) $conteosGlobales->operativos,
             ],
             'departamentoProtegido' => $this->tab === 'departamentos'
                 && $this->registroEditandoId !== null
-                && Departamento::find($this->registroEditandoId)?->esProtegido() === true,
+                && $departamentos->firstWhere('id', $this->registroEditandoId)?->esProtegido() === true,
         ]);
     }
 
@@ -258,7 +266,7 @@ class GestionCatalogos extends Component
             $query->where('activo', false);
         }
 
-        return $query->paginate(10);
+        return WindowedPaginator::paginate($query, 10);
     }
 
     private function consultarUsuariosDisponibles()
@@ -267,7 +275,8 @@ class GestionCatalogos extends Component
         $departamentoSeleccionado = $this->form['departamento_id'] ?? null;
 
         return User::query()
-            ->with('departamento')
+            ->select(['id', 'name', 'username', 'email', 'departamento_id'])
+            ->with('departamento:id,siglas')
             ->where(function (Builder $q) use ($operativoId): void {
                 $q->where('activo', true)
                     ->whereDoesntHave('operativo');

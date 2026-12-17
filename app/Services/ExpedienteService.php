@@ -49,7 +49,7 @@ class ExpedienteService
             return Servicio::query();
         }
 
-        if ($usuario->departamento_id === null && $usuario->hasRole('Recepción/Coordinador')) {
+        if ($usuario->esRecepcionCentral()) {
             return Servicio::query()->where(function (Builder $query) use ($usuario): void {
                 $query->where('usuario_id', $usuario->id)
                     ->orWhereHas('partidas', fn (Builder $partidas) => $partidas->whereNull('departamento_id'));
@@ -284,6 +284,7 @@ class ExpedienteService
 
         if (! $usuario->hasAnyRole(['Super usuario', 'Administrador'])
             && $usuario->hasRole('Recepción/Coordinador')
+            && ! $usuario->esRecepcionCentral()
             && $usuario->departamento_id !== null
             && $validados['departamento_id'] !== null
             && (int) $validados['departamento_id'] !== (int) $usuario->departamento_id) {
@@ -591,7 +592,8 @@ class ExpedienteService
 
             if (! $usuario->hasAnyRole(['Super usuario', 'Administrador'])
                 && $usuario->hasRole('Recepción/Coordinador')
-                && (int) $usuario->departamento_id !== (int) $validados['departamento_id']) {
+                && ($usuario->esRecepcionCentral()
+                    || (int) $usuario->departamento_id !== (int) $validados['departamento_id'])) {
                 throw ValidationException::withMessages([
                     'departamento_id' => 'En vía rápida solo puedes proponer tu departamento de adscripción.',
                 ]);
@@ -643,6 +645,12 @@ class ExpedienteService
         if (! $departamento->activo) {
             throw ValidationException::withMessages([
                 'departamento_id' => 'El departamento seleccionado está inactivo.',
+            ]);
+        }
+
+        if ($departamento->esDireccion()) {
+            throw ValidationException::withMessages([
+                'departamento_id' => 'Dirección no está habilitada como departamento operativo responsable de partidas.',
             ]);
         }
     }

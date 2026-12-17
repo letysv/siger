@@ -11,6 +11,7 @@ use App\Models\TipoServicio;
 use App\Models\User;
 use App\Services\ExpedienteService;
 use App\Services\PartidaService;
+use App\Support\WindowedPaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -58,8 +60,10 @@ class ListadoPartidas extends Component
 
     public bool $modalDetalleAbierto = false;
 
+    #[Locked]
     public string $modoTurnado = 'turnar';
 
+    #[Locked]
     public ?int $partidaSeleccionadaId = null;
 
     public string $departamentoDestinoId = '';
@@ -72,6 +76,7 @@ class ListadoPartidas extends Component
 
     public string $operativoAsignarId = '';
 
+    #[Locked]
     public ?int $asignacionSustituirId = null;
 
     public string $operativoSustitutoId = '';
@@ -675,7 +680,7 @@ class ListadoPartidas extends Component
 
         $baseQuery = $partidaService->queryVisiblesPara($usuario);
 
-        $partidas = (clone $baseQuery)
+        $partidasQuery = (clone $baseQuery)
             ->with([
                 'servicio.areaSolicitante',
                 'tipoServicio',
@@ -704,11 +709,13 @@ class ListadoPartidas extends Component
                 $q->whereHas('servicio', fn (Builder $s) => $s->where('ejercicio', (int) $this->ejercicioFiltro));
             })
             ->when(is_numeric($this->expedienteFiltro), fn (Builder $q) => $q->where('servicio_id', (int) $this->expedienteFiltro))
-            ->orderByDesc('id')
-            ->paginate(12);
+            ->orderByDesc('id');
+        $partidas = WindowedPaginator::paginate($partidasQuery, 12);
 
         $departamentos = Departamento::orderBy('nombre')->get();
-        $departamentosActivos = $departamentos->where('activo', true)->values();
+        $departamentosActivos = $departamentos->where('activo', true)
+            ->reject(fn (Departamento $depto): bool => $depto->esDireccion())
+            ->values();
         $accionesPorPartida = $this->calcularAccionesPorPartida($partidas->getCollection(), $usuario, $departamentosActivos);
 
         $partidaModal = $this->partidaSeleccionadaId !== null
@@ -736,6 +743,10 @@ class ListadoPartidas extends Component
                 'solicitudesMateriales.partidaGenerada.folio',
             ])->find($this->partidaSeleccionadaId)
             : null;
+
+        if ($partidaModal !== null) {
+            Gate::forUser($usuario)->authorize('view', $partidaModal);
+        }
 
         $destinosTurnado = ($this->modalTurnadoAbierto && $partidaModal !== null)
             ? $this->destinosPermitidosPara($partidaModal, $this->modoTurnado, $departamentosActivos)
@@ -769,34 +780,29 @@ class ListadoPartidas extends Component
             ? $tiposServicioActivos->firstWhere('id', (int) $this->preparacionForm['tipo_servicio_id'])
             : null;
 
-        $pendientesIds = array_values(array_filter([
+        $pendientesEstados = array_values(array_filter([
             $estadosIndexados['REGISTRADO'] ?? null,
             $estadosIndexados['EN_REVISION'] ?? null,
         ]));
-        $enProcesoIds = array_values(array_filter([
+        $enProcesoEstados = array_values(array_filter([
             $estadosIndexados['TURNADO'] ?? null,
             $estadosIndexados['EN_ATENCION'] ?? null,
             $estadosIndexados['DEVUELTO_AREA'] ?? null,
         ]));
-        $concluidoId = (int) ($estadosIndexados['CONCLUIDO'] ?? 0);
+        $pendientesEstadosSql = $pendientesEstados === []
+            ? 'NULL'
+            : implode(',', array_map('intval', $pendientesEstados));
+        $enProcesoEstadosSql = $enProcesoEstados === []
+            ? 'NULL'
+            : implode(',', array_map('intval', $enProcesoEstados));
+        $estadoConcluidoId = (int) ($estadosIndexados['CONCLUIDO'] ?? 0);
 
-        $pendientesSql = $pendientesIds !== []
-            ? 'servicio_folio_id IS NULL AND estado_id IN ('.implode(',', array_map('intval', $pendientesIds)).')'
-            : '0 = 1';
-        $enProcesoSql = $enProcesoIds !== []
-            ? 'estado_id IN ('.implode(',', array_map('intval', $enProcesoIds)).')'
-            : '0 = 1';
-
-        $resumenRow = (clone $baseQuery)
-            ->toBase()
-            ->selectRaw(
-                "COUNT(*) as total,
-                COALESCE(SUM(CASE WHEN {$pendientesSql} THEN 1 ELSE 0 END), 0) as pendientes_turnar,
-                COALESCE(SUM(CASE WHEN {$enProcesoSql} THEN 1 ELSE 0 END), 0) as en_proceso,
-                COALESCE(SUM(CASE WHEN estado_id = ? THEN 1 ELSE 0 END), 0) as concluidas",
-                [$concluidoId]
-            )
-            ->first();
+        $resumen = (clone $baseQuery)->selectRaw(
+            'COUNT(*) as total, '.
+            'COALESCE(SUM(CASE WHEN servicio_folio_id IS NULL AND estado_id IN ('.$pendientesEstadosSql.') THEN 1 ELSE 0 END), 0) as pendientes_turnar, '.
+            'COALESCE(SUM(CASE WHEN estado_id IN ('.$enProcesoEstadosSql.') THEN 1 ELSE 0 END), 0) as en_proceso, '.
+            'COALESCE(SUM(CASE WHEN estado_id = '.$estadoConcluidoId.' THEN 1 ELSE 0 END), 0) as concluidas'
+        )->first();
 
         return view('livewire.partidas.listado-partidas', [
             'partidas' => $partidas,
@@ -812,10 +818,10 @@ class ListadoPartidas extends Component
             'operativosDisponibles' => $operativosDisponibles,
             'esEntregaAdqModal' => $partidaModal !== null && $partidaService->esEntregaAdquisiciones($partidaModal),
             'resumen' => [
-                'total' => (int) ($resumenRow->total ?? 0),
-                'pendientes_turnar' => (int) ($resumenRow->pendientes_turnar ?? 0),
-                'en_proceso' => (int) ($resumenRow->en_proceso ?? 0),
-                'concluidas' => (int) ($resumenRow->concluidas ?? 0),
+                'total' => (int) $resumen->total,
+                'pendientes_turnar' => (int) $resumen->pendientes_turnar,
+                'en_proceso' => (int) $resumen->en_proceso,
+                'concluidas' => (int) $resumen->concluidas,
             ],
         ]);
     }
@@ -842,7 +848,8 @@ class ListadoPartidas extends Component
             return $partida->departamento_id !== null;
         }
 
-        return $usuario->departamento_id !== null
+        return ! $usuario->esRecepcionCentral()
+            && $usuario->departamento_id !== null
             && $usuario->hasAnyRole(['Jefe', 'Recepción/Coordinador'])
             && (int) $partida->departamento_id === (int) $usuario->departamento_id;
     }
@@ -865,7 +872,7 @@ class ListadoPartidas extends Component
         $esJefe = $usuario->hasRole('Jefe');
         $esRecepcionCoord = $usuario->hasRole('Recepción/Coordinador');
         $esOperativo = $usuario->hasRole('Operativo');
-        $esRecepcionCentral = $usuario->departamento_id === null && $esRecepcionCoord;
+        $esRecepcionCentral = $usuario->esRecepcionCentral();
 
         $permEditar = $usuario->checkPermissionTo('partidas.editar', 'web');
         $permTurnar = $usuario->checkPermissionTo('partidas.turnar', 'web');
@@ -877,7 +884,8 @@ class ListadoPartidas extends Component
         $permConcluir = $usuario->checkPermissionTo('partidas.concluir', 'web');
         $permCancelar = $usuario->checkPermissionTo('partidas.cancelar', 'web');
 
-        $deptoUsuarioActivo = $usuario->departamento_id !== null
+        $deptoUsuarioActivo = ! $esRecepcionCentral
+            && $usuario->departamento_id !== null
             && $departamentosActivos->contains('id', $usuario->departamento_id);
 
         $mapa = [];
@@ -885,7 +893,8 @@ class ListadoPartidas extends Component
         foreach ($partidas as $partida) {
             $estadoClave = $partida->estado?->clave;
             $sinFolio = $partida->servicio_folio_id === null;
-            $mismoDepto = $usuario->departamento_id !== null
+            $mismoDepto = ! $esRecepcionCentral
+                && $usuario->departamento_id !== null
                 && (int) $partida->departamento_id === (int) $usuario->departamento_id;
             $esViaRapida = (bool) $partida->servicio?->es_via_rapida;
             $tieneDevolucionAbierta = $partida->devoluciones->isNotEmpty();
@@ -956,7 +965,8 @@ class ListadoPartidas extends Component
     {
         $lista = $departamentosActivos ?? Departamento::where('activo', true)->orderBy('nombre')->get();
 
-        return $lista->filter(fn (Departamento $depto): bool => Gate::allows($ability, [$partida, $depto]))->values();
+        return $lista->filter(fn (Departamento $depto): bool => ! $depto->esDireccion()
+            && Gate::allows($ability, [$partida, $depto]))->values();
     }
 
     private function autorizarListado(): User

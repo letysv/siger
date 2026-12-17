@@ -15,6 +15,7 @@ class DepartamentosHelpDeskSeeder extends Seeder
                 'RM' => 'Recursos Materiales',
                 'SG' => 'Servicios Generales',
                 'ADQ' => 'Adquisiciones',
+                'DRMSG' => 'Dirección de Recursos Materiales y Servicios Generales',
             ] as $siglas => $nombre) {
                 Departamento::firstOrCreate(
                     ['siglas' => $siglas],
