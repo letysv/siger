@@ -352,9 +352,9 @@
                     </div>
 
                     <div>
-                        <x-label for="p_depto" value="Departamento propuesto" />
+                        <x-label for="p_depto" value="Departamento asignado *" />
                         <select id="p_depto" wire:model="partidaForm.departamento_id" class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
-                            <option value="">Sin asignar</option>
+                            <option value="">Selecciona un departamento...</option>
                             @foreach ($departamentos as $depto)
                                 <option value="{{ $depto->id }}">{{ $depto->siglas }} — {{ $depto->nombre }}</option>
                             @endforeach
@@ -372,7 +372,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <x-label for="p_cantidad" :value="$requiereCantidad ? 'Cantidad solicitada *' : 'Cantidad solicitada'" />
-                        <x-input id="p_cantidad" type="number" step="0.01" min="0.01" class="mt-1 block w-full" wire:model="partidaForm.cantidad_solicitada" />
+                        <x-input id="p_cantidad" type="number" step="1" min="1" class="mt-1 block w-full" wire:model="partidaForm.cantidad_solicitada" />
                         <x-input-error for="partidaForm.cantidad_solicitada" class="mt-1" />
                     </div>
 

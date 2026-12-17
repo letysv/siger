@@ -124,7 +124,7 @@ class ExpedientesTest extends TestCase
         );
     }
 
-    public function test_recepcion_de_direccion_sin_departamento_consulta_sus_expedientes_y_edita_partida_en_preparacion(): void
+    public function test_recepcion_de_direccion_consulta_sus_expedientes_y_edita_partida_en_preparacion(): void
     {
         $recepcionDireccion = User::factory()->conRol('Recepción/Coordinador')->create(['departamento_id' => null]);
         $area = Area::factory()->create();
@@ -139,6 +139,7 @@ class ExpedientesTest extends TestCase
             ->set('form.nombre_solicitante', 'Dip. Prueba')
             ->set('form.dirigido_a', 'Dirección')
             ->set('form.asunto', 'Oficio capturado en Dirección')
+            ->set('form.departamento_id', (string) $deptoRm->id)
             ->call('guardar')
             ->assertHasNoErrors();
 
@@ -308,6 +309,7 @@ class ExpedientesTest extends TestCase
         $admin = User::factory()->conRol('Administrador')->create();
         $area = Area::factory()->create();
         $tipoConCantidad = TipoServicio::factory()->conCantidad()->create();
+        $deptoRm = Departamento::where('siglas', 'RM')->firstOrFail();
 
         // Exige cantidad si tipo_servicio.requiere_cantidad = true
         Livewire::actingAs($admin)
@@ -332,6 +334,7 @@ class ExpedientesTest extends TestCase
             ->set('partidaForm.tipo_servicio_id', (string) $tipoConCantidad->id)
             ->set('partidaForm.cantidad_solicitada', '15')
             ->set('partidaForm.unidad_medida', 'Cajas')
+            ->set('partidaForm.departamento_id', (string) $deptoRm->id)
             ->call('guardarPartida')
             ->assertHasNoErrors();
 
@@ -366,5 +369,50 @@ class ExpedientesTest extends TestCase
         $this->assertSame($admin->id, $sustituto->sustituido_por);
         $this->assertSame('Sello legible en segunda digitalización', $sustituto->motivo_sustitucion);
         $this->assertModelExists($original);
+    }
+
+    public function test_registro_de_expediente_crea_varias_partidas_independientes_y_rechaza_cantidades_decimales(): void
+    {
+        $admin = User::factory()->conRol('Administrador')->create();
+        $area = Area::factory()->create();
+        $deptoRm = Departamento::where('siglas', 'RM')->firstOrFail();
+        $deptoSg = Departamento::where('siglas', 'SG')->firstOrFail();
+
+        $componente = Livewire::actingAs($admin)
+            ->test(RegistrarExpediente::class)
+            ->set('form.fecha_recepcion', '2026-11-20T12:00')
+            ->set('form.area_solicitante_id', (string) $area->id)
+            ->set('form.nombre_solicitante', 'Solicitud de prueba')
+            ->set('form.dirigido_a', 'Dirección')
+            ->set('form.asunto', 'Solicitud con varias partidas')
+            ->set('partidas.0.concepto', 'Material para RM')
+            ->set('partidas.0.cantidad_solicitada', '1.5')
+            ->set('partidas.0.departamento_id', (string) $deptoRm->id)
+            ->call('guardar')
+            ->assertHasErrors(['partidas.0.cantidad_solicitada']);
+
+        $componente
+            ->set('partidas.0.cantidad_solicitada', '3')
+            ->call('agregarPartida')
+            ->set('partidas.1.concepto', 'Servicio para SG')
+            ->set('partidas.1.cantidad_solicitada', '2')
+            ->set('partidas.1.departamento_id', (string) $deptoSg->id)
+            ->call('guardar')
+            ->assertHasNoErrors();
+
+        $servicio = Servicio::where('asunto', 'Solicitud con varias partidas')->firstOrFail();
+
+        $this->assertDatabaseHas('partidas', [
+            'servicio_id' => $servicio->id,
+            'numero_partida' => 1,
+            'departamento_id' => $deptoRm->id,
+            'cantidad_solicitada' => 3,
+        ]);
+        $this->assertDatabaseHas('partidas', [
+            'servicio_id' => $servicio->id,
+            'numero_partida' => 2,
+            'departamento_id' => $deptoSg->id,
+            'cantidad_solicitada' => 2,
+        ]);
     }
 }

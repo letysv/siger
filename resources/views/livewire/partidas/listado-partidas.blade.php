@@ -100,7 +100,7 @@
                         <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
                             <tr>
                                 <th class="px-6 py-3">Expediente / Partida</th>
-                                <th class="px-6 py-3">Concepto / Operativos</th>
+                                <th class="px-6 py-3">Concepto / Atención</th>
                                 <th class="px-6 py-3">Departamento / Folio</th>
                                 <th class="px-6 py-3">Estado</th>
                                 <th class="px-6 py-3 text-right">Acciones</th>
@@ -116,7 +116,6 @@
                                     $puedeRegresarDireccion = $acc['regresar_direccion'] ?? false;
                                     $puedeOperativos = $acc['operativos'] ?? false;
                                     $puedeIniciar = $acc['iniciar'] ?? false;
-                                    $puedeDevolver = $acc['devolver'] ?? false;
                                     $puedeReanudar = $acc['reanudar'] ?? false;
                                     $puedeConcluir = $acc['concluir'] ?? false;
                                     $puedeCancelar = $acc['cancelar'] ?? false;
@@ -196,7 +195,7 @@
 
                                             @if ($puedeEditar)
                                                 <button type="button" wire:click="abrirEditarPreparacion({{ $partida->id }})" class="text-xs font-semibold text-indigo-700 hover:text-indigo-900">
-                                                    Preparar
+                                                    Atender
                                                 </button>
                                             @endif
 
@@ -208,19 +207,13 @@
 
                                             @if ($puedeOperativos)
                                                 <button type="button" wire:click="abrirOperativos({{ $partida->id }})" class="text-xs font-semibold text-violet-700 hover:text-violet-900">
-                                                    Operativos
+                                                    Atender
                                                 </button>
                                             @endif
 
                                             @if ($puedeIniciar)
                                                 <button type="button" wire:click="iniciarAtencion({{ $partida->id }})" class="text-xs font-semibold text-cyan-700 hover:text-cyan-900">
                                                     Iniciar atención
-                                                </button>
-                                            @endif
-
-                                            @if ($puedeDevolver)
-                                                <button type="button" wire:click="abrirDevolver({{ $partida->id }})" class="text-xs font-semibold text-amber-700 hover:text-amber-900">
-                                                    Devolver
                                                 </button>
                                             @endif
 
@@ -340,10 +333,10 @@
                 </x-slot>
             </x-dialog-modal>
 
-            {{-- Modal Operativos asignados (RF-016) --}}
+            {{-- Modal de atención y responsables (RF-016) --}}
             <x-dialog-modal wire:model.live="modalOperativosAbierto" maxWidth="xl">
                 <x-slot name="title">
-                    Asignación de operativos
+                    Atención y responsables
                     @if ($partidaModal)
                         — Partida #{{ $partidaModal->numero_partida }} ({{ $partidaModal->departamento?->siglas }})
                     @endif
@@ -355,7 +348,7 @@
                             @if (Auth::user()?->checkPermissionTo('operativos_partida.asignar', 'web'))
                                 <form wire:submit="asignarOperativo" class="flex flex-col sm:flex-row gap-2">
                                     <select wire:model="operativoAsignarId" class="flex-1 border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
-                                        <option value="">Selecciona un operativo activo de {{ $partidaModal->departamento?->siglas }}...</option>
+                                        <option value="">Selecciona personal activo de {{ $partidaModal->departamento?->siglas }}...</option>
                                         @foreach ($operativosDisponibles as $op)
                                             <option value="{{ $op->id }}">{{ $op->nombre }}</option>
                                         @endforeach
@@ -411,7 +404,7 @@
                                         @endif
                                     </div>
                                 @empty
-                                    <p class="text-xs text-slate-400">Aún no hay operativos asignados a esta partida.</p>
+                                    <p class="text-xs text-slate-400">Aún no hay personal asignado a esta partida.</p>
                                 @endforelse
                             </div>
                         </div>
@@ -537,7 +530,7 @@
                                 </div>
                                 <div>
                                     <x-label for="cant_atendida" value="Cantidad atendida (opcional)" />
-                                    <x-input id="cant_atendida" type="number" step="0.01" min="0" class="mt-1 block w-full" wire:model="conclusionForm.cantidad_atendida" />
+                                    <x-input id="cant_atendida" type="number" step="1" min="0" class="mt-1 block w-full" wire:model="conclusionForm.cantidad_atendida" />
                                     <x-input-error for="conclusionForm.cantidad_atendida" class="mt-1" />
                                 </div>
                             </div>
@@ -850,7 +843,7 @@
             {{-- Modal Editar datos de preparación antes de turnar (RF-013 / RF-014) --}}
             <x-dialog-modal wire:model.live="modalEditarPreparacionAbierto" maxWidth="xl">
                 <x-slot name="title">
-                    Preparar partida antes de turnar
+                    Atender partida antes de turnar
                     @if ($partidaModal) #{{ $partidaModal->numero_partida }} (Exp. #{{ $partidaModal->servicio_id }}) @endif
                 </x-slot>
 
@@ -870,10 +863,10 @@
                             </div>
 
                             <div>
-                                <x-label for="prep_depto" value="Departamento propuesto" />
+                                <x-label for="prep_depto" value="Departamento asignado *" />
                                 <select id="prep_depto" wire:model="preparacionForm.departamento_id"
                                         class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
-                                    <option value="">Sin asignar</option>
+                                    <option value="">Selecciona un departamento...</option>
                                     @foreach ($departamentosActivos as $depto)
                                         <option value="{{ $depto->id }}">{{ $depto->siglas }} — {{ $depto->nombre }}</option>
                                     @endforeach
@@ -892,7 +885,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <x-label for="prep_cantidad" :value="$requiereCantidadPreparacion ? 'Cantidad solicitada *' : 'Cantidad solicitada'" />
-                                <x-input id="prep_cantidad" type="number" step="0.01" min="0.01" class="mt-1 block w-full" wire:model="preparacionForm.cantidad_solicitada" />
+                                <x-input id="prep_cantidad" type="number" step="1" min="1" class="mt-1 block w-full" wire:model="preparacionForm.cantidad_solicitada" />
                                 <x-input-error for="preparacionForm.cantidad_solicitada" class="mt-1" />
                             </div>
 

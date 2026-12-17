@@ -279,7 +279,7 @@ class SolicitudMaterialService
         $validados = Validator::make($normalizados, [
             'tipo_servicio_id' => ['required', 'integer', 'exists:cat_tipo_servicios,id'],
             'concepto' => ['required', 'string', 'max:2000'],
-            'cantidad_solicitada' => ['nullable', 'numeric', 'min:0.01', 'max:99999999.99'],
+            'cantidad_solicitada' => ['nullable', 'integer', 'min:1', 'max:99999999'],
             'unidad_medida' => ['nullable', 'string', 'max:100'],
             'observaciones_direccion' => ['nullable', 'string', 'max:2000'],
         ], [
@@ -389,7 +389,7 @@ class SolicitudMaterialService
             'justificacion' => trim((string) ($datos['justificacion'] ?? '')),
         ], [
             'descripcion' => ['required', 'string', 'max:3000'],
-            'cantidad' => ['nullable', 'numeric', 'min:0.01', 'max:99999999.99'],
+            'cantidad' => ['nullable', 'integer', 'min:1', 'max:99999999'],
             'unidad_medida' => ['nullable', 'string', 'max:100'],
             'justificacion' => ['required', 'string', 'max:3000'],
         ], [

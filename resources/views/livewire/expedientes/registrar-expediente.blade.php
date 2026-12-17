@@ -112,67 +112,99 @@
         </div>
     </div>
 
-    {{-- Sección 2: Partida inicial (#1) --}}
+    {{-- Sección 2: Partidas del expediente --}}
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 space-y-5">
-        <div class="border-b border-slate-100 pb-3">
-            <h3 class="text-base font-bold text-slate-800">Partida inicial (Partida #1)</h3>
-            <p class="text-xs text-slate-500">Todo expediente inicia automáticamente con su primera partida en estado Registrado.</p>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-3">
             <div>
-                <x-label for="tipo_servicio_id" value="Tipo de servicio" />
-                <select id="tipo_servicio_id" wire:model.live="form.tipo_servicio_id"
-                        class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
-                    <option value="">Por definir</option>
-                    @foreach ($tiposServicio as $tipo)
-                        <option value="{{ $tipo->id }}">{{ $tipo->descripcion }}</option>
-                    @endforeach
-                </select>
-                <x-input-error for="form.tipo_servicio_id" class="mt-1" />
+                <h3 class="text-base font-bold text-slate-800">Partidas del expediente</h3>
+                <p class="text-xs text-slate-500">La primera partida se crea como #1; puedes capturar varias partidas independientes en este mismo registro.</p>
             </div>
 
-            <div>
-                <x-label for="departamento_id" :value="$form['es_via_rapida'] ? 'Departamento propuesto *' : 'Departamento propuesto (opcional)'" />
-                <select id="departamento_id"
-                        wire:model="form.departamento_id"
-                        @disabled($form['es_via_rapida'] && ! $esGeneral && $departamentoUsuarioId !== null)
-                        class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm disabled:bg-slate-100">
-                    <option value="">Sin departamento asignado aún</option>
-                    @foreach ($departamentos as $depto)
-                        <option value="{{ $depto->id }}">{{ $depto->siglas }} — {{ $depto->nombre }}</option>
-                    @endforeach
-                </select>
-                <x-input-error for="form.departamento_id" class="mt-1" />
-            </div>
+            <button type="button" wire:click="agregarPartida"
+                    class="shrink-0 inline-flex items-center rounded-md bg-siger-50 px-3 py-2 text-xs font-semibold text-siger-700 hover:bg-siger-100">
+                + Agregar partida
+            </button>
         </div>
 
-        <div>
-            <x-label for="concepto" value="Concepto específico de la partida (si se omite, usará el asunto)" />
-            <textarea id="concepto" rows="2" wire:model="form.concepto"
-                      class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm"></textarea>
-            <x-input-error for="form.concepto" class="mt-1" />
-        </div>
+        <div class="space-y-5">
+            @foreach ($partidas as $indice => $partida)
+                @php
+                    $tipoPartida = is_numeric($partida['tipo_servicio_id'] ?? null)
+                        ? $tiposServicio->firstWhere('id', (int) $partida['tipo_servicio_id'])
+                        : null;
+                @endphp
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-                <x-label for="cantidad_solicitada" :value="$requiereCantidad ? 'Cantidad solicitada *' : 'Cantidad solicitada'" />
-                <x-input id="cantidad_solicitada" type="number" step="0.01" min="0.01" class="mt-1 block w-full" wire:model="form.cantidad_solicitada" />
-                <x-input-error for="form.cantidad_solicitada" class="mt-1" />
-            </div>
+                <div wire:key="partida-registro-{{ $indice }}" class="rounded-lg border border-slate-200 p-4 space-y-4">
+                    <div class="flex items-center justify-between gap-3">
+                        <h4 class="text-sm font-bold text-slate-700">
+                            {{ $indice === 0 ? 'Partida inicial' : 'Partida' }} #{{ $indice + 1 }}
+                        </h4>
 
-            <div>
-                <x-label for="unidad_medida" :value="$requiereCantidad ? 'Unidad de medida *' : 'Unidad de medida'" />
-                <x-input id="unidad_medida" type="text" class="mt-1 block w-full" wire:model="form.unidad_medida" maxlength="100" placeholder="Ej. Pieza, Servicio, Caja..." />
-                <x-input-error for="form.unidad_medida" class="mt-1" />
-            </div>
-        </div>
+                        @if ($indice > 0)
+                            <button type="button" wire:click="eliminarPartida({{ $indice }})"
+                                    class="text-xs font-semibold text-red-600 hover:text-red-800">
+                                Quitar partida
+                            </button>
+                        @endif
+                    </div>
 
-        <div>
-            <x-label for="observaciones" value="Observaciones de la partida" />
-            <textarea id="observaciones" rows="2" wire:model="form.observaciones"
-                      class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm"></textarea>
-            <x-input-error for="form.observaciones" class="mt-1" />
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <x-label for="partidas_{{ $indice }}_tipo" value="Tipo de servicio" />
+                            <select id="partidas_{{ $indice }}_tipo" wire:model.live="partidas.{{ $indice }}.tipo_servicio_id"
+                                    class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                                <option value="">Por definir</option>
+                                @foreach ($tiposServicio as $tipo)
+                                    <option value="{{ $tipo->id }}">{{ $tipo->descripcion }}</option>
+                                @endforeach
+                            </select>
+                            <x-input-error for="partidas.{{ $indice }}.tipo_servicio_id" class="mt-1" />
+                        </div>
+
+                        <div>
+                            <x-label for="partidas_{{ $indice }}_departamento" value="Departamento asignado *" />
+                            <select id="partidas_{{ $indice }}_departamento"
+                                    wire:model="partidas.{{ $indice }}.departamento_id"
+                                    @disabled($form['es_via_rapida'] && ! $esGeneral && $departamentoUsuarioId !== null)
+                                    class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm disabled:bg-slate-100">
+                                <option value="">Selecciona un departamento...</option>
+                                @foreach ($departamentos as $depto)
+                                    <option value="{{ $depto->id }}">{{ $depto->siglas }} — {{ $depto->nombre }}</option>
+                                @endforeach
+                            </select>
+                            <x-input-error for="partidas.{{ $indice }}.departamento_id" class="mt-1" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <x-label for="partidas_{{ $indice }}_concepto" value="Descripción de la partida (si se omite, usará el asunto)" />
+                        <textarea id="partidas_{{ $indice }}_concepto" rows="2" wire:model="partidas.{{ $indice }}.concepto"
+                                  class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm"></textarea>
+                        <x-input-error for="partidas.{{ $indice }}.concepto" class="mt-1" />
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <x-label for="partidas_{{ $indice }}_cantidad" :value="$tipoPartida?->requiere_cantidad ? 'Cantidad solicitada *' : 'Cantidad solicitada'" />
+                            <x-input id="partidas_{{ $indice }}_cantidad" type="number" step="1" min="1" class="mt-1 block w-full" wire:model="partidas.{{ $indice }}.cantidad_solicitada" />
+                            <x-input-error for="partidas.{{ $indice }}.cantidad_solicitada" class="mt-1" />
+                        </div>
+
+                        <div>
+                            <x-label for="partidas_{{ $indice }}_unidad" :value="$tipoPartida?->requiere_cantidad ? 'Unidad de medida *' : 'Unidad de medida'" />
+                            <x-input id="partidas_{{ $indice }}_unidad" type="text" class="mt-1 block w-full" wire:model="partidas.{{ $indice }}.unidad_medida" maxlength="100" placeholder="Ej. Pieza, Servicio, Caja..." />
+                            <x-input-error for="partidas.{{ $indice }}.unidad_medida" class="mt-1" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <x-label for="partidas_{{ $indice }}_observaciones" value="Observaciones de la partida" />
+                        <textarea id="partidas_{{ $indice }}_observaciones" rows="2" wire:model="partidas.{{ $indice }}.observaciones"
+                                  class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm"></textarea>
+                        <x-input-error for="partidas.{{ $indice }}.observaciones" class="mt-1" />
+                    </div>
+                </div>
+            @endforeach
         </div>
     </div>
 
