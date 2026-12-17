@@ -86,6 +86,10 @@ class ExpedientesTest extends TestCase
 
         $archivo = $servicio->archivos()->sole();
         $acuse = $servicio->acuses()->sole();
+        $this->assertSame("SERVICIO_{$servicio->id}_{$archivo->id}.pdf", $archivo->nombre);
+        $this->assertSame("servicios/{$servicio->id}/archivos/SERVICIO_{$servicio->id}_{$archivo->id}.pdf", $archivo->ruta);
+        $this->assertSame("ACUSE_{$servicio->id}_{$acuse->id}.pdf", $acuse->nombre);
+        $this->assertSame("servicios/{$servicio->id}/acuses/ACUSE_{$servicio->id}_{$acuse->id}.pdf", $acuse->ruta);
         Storage::disk('local')->assertExists($archivo->ruta);
         Storage::disk('local')->assertExists($acuse->ruta);
 
@@ -99,8 +103,64 @@ class ExpedientesTest extends TestCase
 
         $this->assertGreaterThanOrEqual(
             1,
+            Activity::where('log_name', 'documentos')->where('description', 'Archivo descargado')->count()
+        );
+        $this->assertGreaterThanOrEqual(
+            1,
+            Activity::where('log_name', 'documentos')->where('description', 'Acuse consultado')->count()
+        );
+
+        // RF-008 / RF-009: rechaza archivos que no sean PDF
+        $imagenNoPermitida = UploadedFile::fake()->create('foto.jpg', 50, 'image/jpeg');
+        Livewire::actingAs($admin)
+            ->test(DetalleExpediente::class, ['servicio' => $servicio])
+            ->set('nuevoArchivo', $imagenNoPermitida)
+            ->call('subirArchivo')
+            ->assertHasErrors(['nuevoArchivo']);
+
+        $this->assertGreaterThanOrEqual(
+            1,
             Activity::where('log_name', 'expedientes')->where('subject_id', $servicio->id)->count()
         );
+    }
+
+    public function test_recepcion_de_direccion_sin_departamento_consulta_sus_expedientes_y_edita_partida_en_preparacion(): void
+    {
+        $recepcionDireccion = User::factory()->conRol('Recepción/Coordinador')->create(['departamento_id' => null]);
+        $area = Area::factory()->create();
+        $tipo = TipoServicio::factory()->create(['requiere_cantidad' => false]);
+        $deptoRm = Departamento::where('siglas', 'RM')->firstOrFail();
+
+        Livewire::actingAs($recepcionDireccion)
+            ->test(RegistrarExpediente::class)
+            ->set('form.numero_oficio', 'OF-DIR-99')
+            ->set('form.fecha_recepcion', '2026-11-24T10:00')
+            ->set('form.area_solicitante_id', (string) $area->id)
+            ->set('form.nombre_solicitante', 'Dip. Prueba')
+            ->set('form.dirigido_a', 'Dirección')
+            ->set('form.asunto', 'Oficio capturado en Dirección')
+            ->call('guardar')
+            ->assertHasNoErrors();
+
+        $servicio = Servicio::where('numero_oficio', 'OF-DIR-99')->firstOrFail();
+        $partida = $servicio->partidas()->sole();
+
+        // Puede consultarlo en listado y detalle, y completar la partida #1 antes del turnado
+        Livewire::actingAs($recepcionDireccion)
+            ->test(ListadoExpedientes::class)
+            ->assertSee('Oficio capturado en Dirección');
+
+        Livewire::actingAs($recepcionDireccion)
+            ->test(DetalleExpediente::class, ['servicio' => $servicio])
+            ->call('abrirEditarPartida', $partida->id)
+            ->set('partidaForm.tipo_servicio_id', (string) $tipo->id)
+            ->set('partidaForm.concepto', 'Concepto completado antes de turnar')
+            ->set('partidaForm.departamento_id', (string) $deptoRm->id)
+            ->call('guardarPartida')
+            ->assertHasNoErrors();
+
+        $this->assertSame('Concepto completado antes de turnar', $partida->fresh()->concepto);
+        $this->assertSame($tipo->id, $partida->fresh()->tipo_servicio_id);
     }
 
     public function test_listado_detalle_y_descarga_respetan_alcance_por_departamento_y_asignacion(): void
@@ -120,13 +180,14 @@ class ExpedientesTest extends TestCase
             'activo' => true,
         ]);
 
-        // Expediente solo de SG
-        $expSg = Servicio::factory()->create(['asunto' => 'Expediente exclusivo SG', 'estado_id' => $estadoRegistrado->id]);
+        // Expediente solo de SG (ya turnado a SG)
+        $estadoTurnado = Estado::where('clave', 'TURNADO')->firstOrFail();
+        $expSg = Servicio::factory()->create(['asunto' => 'Expediente exclusivo SG', 'estado_id' => $estadoTurnado->id]);
         Partida::factory()->create([
             'servicio_id' => $expSg->id,
             'numero_partida' => 1,
             'departamento_id' => $deptoSg->id,
-            'estado_id' => $estadoRegistrado->id,
+            'estado_id' => $estadoTurnado->id,
         ]);
         Storage::disk('local')->put('servicios/2026/sg/doc.pdf', 'contenido-sg');
         $archivoSg = ServicioArchivo::create([
@@ -135,21 +196,21 @@ class ExpedientesTest extends TestCase
             'ruta' => 'servicios/2026/sg/doc.pdf',
         ]);
 
-        // Expediente compartido RM + SG
-        $expCompartido = Servicio::factory()->create(['asunto' => 'Expediente compartido RM y SG', 'estado_id' => $estadoRegistrado->id]);
+        // Expediente compartido RM + SG (ambas partidas turnadas)
+        $expCompartido = Servicio::factory()->create(['asunto' => 'Expediente compartido RM y SG', 'estado_id' => $estadoTurnado->id]);
         $partidaRm = Partida::factory()->create([
             'servicio_id' => $expCompartido->id,
             'numero_partida' => 1,
             'departamento_id' => $deptoRm->id,
             'concepto' => 'Partida visible para RM',
-            'estado_id' => $estadoRegistrado->id,
+            'estado_id' => $estadoTurnado->id,
         ]);
         Partida::factory()->create([
             'servicio_id' => $expCompartido->id,
             'numero_partida' => 2,
             'departamento_id' => $deptoSg->id,
             'concepto' => 'Partida oculta de SG',
-            'estado_id' => $estadoRegistrado->id,
+            'estado_id' => $estadoTurnado->id,
         ]);
 
         // Jefe RM solo ve el compartido y no accede al exclusivo de SG ni a su archivo

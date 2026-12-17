@@ -463,8 +463,9 @@ class GestionSolicitudesMateriales extends Component
             ])->find($this->solicitudSeleccionadaId)
             : null;
 
-        $estadoEnAtencionId = Estado::where('clave', 'EN_ATENCION')->value('id');
-        $estadoConcluidoId = Estado::where('clave', 'CONCLUIDO')->value('id');
+        $estadosIds = Estado::whereIn('clave', ['EN_ATENCION', 'CONCLUIDO'])->pluck('id', 'clave');
+        $estadoEnAtencionId = $estadosIds['EN_ATENCION'] ?? null;
+        $estadoConcluidoId = $estadosIds['CONCLUIDO'] ?? null;
 
         $partidasElegibles = ($puedeCrear && $this->modalFormularioAbierto && $this->solicitudEditandoId === null && $estadoEnAtencionId !== null)
             ? Partida::query()
@@ -483,6 +484,17 @@ class GestionSolicitudesMateriales extends Component
             ? $tiposServicioActivos->firstWhere('id', (int) $this->autorizacionForm['tipo_servicio_id'])
             : null;
 
+        $resumenRow = (clone $baseQuery)
+            ->toBase()
+            ->selectRaw(
+                "COUNT(*) as total,
+                COALESCE(SUM(CASE WHEN estado = 'ENVIADA' THEN 1 ELSE 0 END), 0) as enviadas,
+                COALESCE(SUM(CASE WHEN estado IN ('BORRADOR', 'INFORMACION_REQUERIDA') THEN 1 ELSE 0 END), 0) as borradores_aclaracion,
+                COALESCE(SUM(CASE WHEN estado = 'AUTORIZADA' THEN 1 ELSE 0 END), 0) as autorizadas,
+                COALESCE(SUM(CASE WHEN estado = 'RECHAZADA' THEN 1 ELSE 0 END), 0) as rechazadas"
+            )
+            ->first();
+
         return view('livewire.materiales.gestion-solicitudes-materiales', [
             'solicitudes' => $solicitudes,
             'solicitudModal' => $solicitudModal,
@@ -494,11 +506,11 @@ class GestionSolicitudesMateriales extends Component
             'esJefe' => $esJefe,
             'puedeCrear' => $puedeCrear,
             'resumen' => [
-                'total' => (clone $baseQuery)->count(),
-                'enviadas' => (clone $baseQuery)->where('estado', 'ENVIADA')->count(),
-                'borradores_aclaracion' => (clone $baseQuery)->whereIn('estado', ['BORRADOR', 'INFORMACION_REQUERIDA'])->count(),
-                'autorizadas' => (clone $baseQuery)->where('estado', 'AUTORIZADA')->count(),
-                'rechazadas' => (clone $baseQuery)->where('estado', 'RECHAZADA')->count(),
+                'total' => (int) ($resumenRow->total ?? 0),
+                'enviadas' => (int) ($resumenRow->enviadas ?? 0),
+                'borradores_aclaracion' => (int) ($resumenRow->borradores_aclaracion ?? 0),
+                'autorizadas' => (int) ($resumenRow->autorizadas ?? 0),
+                'rechazadas' => (int) ($resumenRow->rechazadas ?? 0),
                 'adq_concluidas' => $estadoConcluidoId !== null
                     ? (clone $baseQuery)
                         ->where('estado', 'AUTORIZADA')

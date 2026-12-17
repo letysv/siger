@@ -753,7 +753,8 @@ class ListadoPartidas extends Component
                 ->get()
             : collect();
 
-        $estadosIndexados = Estado::pluck('id', 'clave');
+        $estados = Estado::orderBy('id')->get();
+        $estadosIndexados = $estados->pluck('id', 'clave');
         $ejercicios = (clone $baseQuery)
             ->join('servicios', 'servicios.id', '=', 'partidas.servicio_id')
             ->select('servicios.ejercicio')
@@ -768,6 +769,35 @@ class ListadoPartidas extends Component
             ? $tiposServicioActivos->firstWhere('id', (int) $this->preparacionForm['tipo_servicio_id'])
             : null;
 
+        $pendientesIds = array_values(array_filter([
+            $estadosIndexados['REGISTRADO'] ?? null,
+            $estadosIndexados['EN_REVISION'] ?? null,
+        ]));
+        $enProcesoIds = array_values(array_filter([
+            $estadosIndexados['TURNADO'] ?? null,
+            $estadosIndexados['EN_ATENCION'] ?? null,
+            $estadosIndexados['DEVUELTO_AREA'] ?? null,
+        ]));
+        $concluidoId = (int) ($estadosIndexados['CONCLUIDO'] ?? 0);
+
+        $pendientesSql = $pendientesIds !== []
+            ? 'servicio_folio_id IS NULL AND estado_id IN ('.implode(',', array_map('intval', $pendientesIds)).')'
+            : '0 = 1';
+        $enProcesoSql = $enProcesoIds !== []
+            ? 'estado_id IN ('.implode(',', array_map('intval', $enProcesoIds)).')'
+            : '0 = 1';
+
+        $resumenRow = (clone $baseQuery)
+            ->toBase()
+            ->selectRaw(
+                "COUNT(*) as total,
+                COALESCE(SUM(CASE WHEN {$pendientesSql} THEN 1 ELSE 0 END), 0) as pendientes_turnar,
+                COALESCE(SUM(CASE WHEN {$enProcesoSql} THEN 1 ELSE 0 END), 0) as en_proceso,
+                COALESCE(SUM(CASE WHEN estado_id = ? THEN 1 ELSE 0 END), 0) as concluidas",
+                [$concluidoId]
+            )
+            ->first();
+
         return view('livewire.partidas.listado-partidas', [
             'partidas' => $partidas,
             'accionesPorPartida' => $accionesPorPartida,
@@ -775,31 +805,17 @@ class ListadoPartidas extends Component
             'departamentosActivos' => $departamentosActivos,
             'tiposServicioActivos' => $tiposServicioActivos,
             'requiereCantidadPreparacion' => $tipoPreparacion?->requiere_cantidad ?? false,
-            'estados' => Estado::orderBy('id')->get(),
+            'estados' => $estados,
             'ejercicios' => $ejercicios,
             'partidaModal' => $partidaModal,
             'destinosTurnado' => $destinosTurnado,
             'operativosDisponibles' => $operativosDisponibles,
             'esEntregaAdqModal' => $partidaModal !== null && $partidaService->esEntregaAdquisiciones($partidaModal),
             'resumen' => [
-                'total' => (clone $baseQuery)->count(),
-                'pendientes_turnar' => (clone $baseQuery)
-                    ->whereNull('servicio_folio_id')
-                    ->whereIn('estado_id', array_filter([
-                        $estadosIndexados['REGISTRADO'] ?? null,
-                        $estadosIndexados['EN_REVISION'] ?? null,
-                    ]))
-                    ->count(),
-                'en_proceso' => (clone $baseQuery)
-                    ->whereIn('estado_id', array_filter([
-                        $estadosIndexados['TURNADO'] ?? null,
-                        $estadosIndexados['EN_ATENCION'] ?? null,
-                        $estadosIndexados['DEVUELTO_AREA'] ?? null,
-                    ]))
-                    ->count(),
-                'concluidas' => (clone $baseQuery)
-                    ->where('estado_id', $estadosIndexados['CONCLUIDO'] ?? 0)
-                    ->count(),
+                'total' => (int) ($resumenRow->total ?? 0),
+                'pendientes_turnar' => (int) ($resumenRow->pendientes_turnar ?? 0),
+                'en_proceso' => (int) ($resumenRow->en_proceso ?? 0),
+                'concluidas' => (int) ($resumenRow->concluidas ?? 0),
             ],
         ]);
     }
