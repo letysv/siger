@@ -110,7 +110,7 @@ class BitacoraAuditoria extends Component
             'fecha_hasta' => $this->fechaHasta,
         ]);
 
-        $registros = WindowedPaginator::paginate($query, 25);
+        $registros = WindowedPaginator::paginate($query, (int) config('siger.paginacion.por_pagina', 12));
 
         $registroModal = $this->registroSeleccionadoId !== null
             ? $bitacoraService->detalle($this->registroSeleccionadoId)

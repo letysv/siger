@@ -35,7 +35,13 @@ class OperativoPartida extends Model
             ->dontSubmitEmptyLogs();
     }
 
-    public function partida(): BelongsTo { return $this->belongsTo(Partida::class, 'partida_id'); }
+    public function partida(): BelongsTo
+    {
+        return $this->belongsTo(Partida::class, 'partida_id');
+    }
 
-    public function operativo(): BelongsTo { return $this->belongsTo(Operativo::class, 'operativo_id'); }
+    public function operativo(): BelongsTo
+    {
+        return $this->belongsTo(Operativo::class, 'operativo_id');
+    }
 }

@@ -2,7 +2,6 @@
 
 namespace App\Policies;
 
-
 use App\Models\Servicio;
 use App\Models\User;
 use App\Policies\Concerns\ChecksHelpDeskAccess;
@@ -10,6 +9,11 @@ use App\Policies\Concerns\ChecksHelpDeskAccess;
 class ServicioPolicy
 {
     use ChecksHelpDeskAccess;
+
+    public function viewAny(User $user): bool
+    {
+        return $this->permits($user, 'servicios.ver');
+    }
 
     public function view(User $user, Servicio $servicio): bool
     {

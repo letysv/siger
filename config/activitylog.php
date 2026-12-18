@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\RegistroBitacora;
+
 return [
 
     /*
@@ -35,7 +37,7 @@ return [
      * It should implement the Spatie\Activitylog\Contracts\Activity interface
      * and extend Illuminate\Database\Eloquent\Model.
      */
-    'activity_model' => \App\Models\RegistroBitacora::class,
+    'activity_model' => RegistroBitacora::class,
 
     /*
      * This is the name of the table that will be created by the migration and

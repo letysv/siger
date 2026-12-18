@@ -13,23 +13,7 @@
     <div class="py-8">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
     {{-- Mensajes de retroalimentación --}}
-    @if ($mensajeExito)
-        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 flex items-center justify-between gap-3">
-            <span>{{ $mensajeExito }}</span>
-            <button type="button" wire:click="$set('mensajeExito', null)" class="text-emerald-600 hover:text-emerald-800 font-semibold text-xs">
-                Cerrar
-            </button>
-        </div>
-    @endif
-
-    @if ($mensajeError)
-        <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 flex items-center justify-between gap-3">
-            <span>{{ $mensajeError }}</span>
-            <button type="button" wire:click="$set('mensajeError', null)" class="text-red-600 hover:text-red-800 font-semibold text-xs">
-                Cerrar
-            </button>
-        </div>
-    @endif
+    <x-siger.mensajes :exito="$mensajeExito" :error="$mensajeError" />
 
     {{-- Navegación por pestañas --}}
     <div class="bg-white rounded-xl shadow-sm border border-slate-200">
@@ -67,21 +51,19 @@
                              class="w-full text-sm" />
                 </div>
 
-                <select wire:model.live="estadoFiltro"
-                        class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                <x-siger.select wire:model.live="estadoFiltro">
                     <option value="todos">Todos los estados</option>
                     <option value="activos">Solo activos</option>
                     <option value="inactivos">Solo inactivos</option>
-                </select>
+                </x-siger.select>
 
                 @if ($tab === 'operativos')
-                    <select wire:model.live="departamentoFiltro"
-                            class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                    <x-siger.select wire:model.live="departamentoFiltro">
                         <option value="">Todos los departamentos</option>
                         @foreach ($departamentos as $depto)
                             <option value="{{ $depto->id }}">{{ $depto->siglas }} — {{ $depto->nombre }}</option>
                         @endforeach
-                    </select>
+                    </x-siger.select>
                 @endif
             </div>
 
@@ -299,11 +281,7 @@
             @endif
         </div>
 
-        @if ($registros->hasPages())
-            <div class="px-6 py-4 border-t border-slate-100">
-                {{ $registros->links() }}
-            </div>
-        @endif
+        <x-siger.paginacion :items="$registros" />
     </div>
 
     {{-- Modal de creación / edición --}}
@@ -403,25 +381,25 @@
 
                     <div>
                         <x-label for="op_depto" value="Departamento *" />
-                        <select id="op_depto" wire:model.live="form.departamento_id" class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                        <x-siger.select id="op_depto" wire:model.live="form.departamento_id" class="mt-1 block w-full">
                             <option value="">Selecciona un departamento...</option>
                             @foreach ($departamentos as $depto)
                                 <option value="{{ $depto->id }}">{{ $depto->siglas }} — {{ $depto->nombre }}{{ $depto->activo ? '' : ' (Inactivo)' }}</option>
                             @endforeach
-                        </select>
+                        </x-siger.select>
                         <x-input-error for="form.departamento_id" class="mt-1" />
                     </div>
 
                     <div>
                         <x-label for="op_usuario" value="Cuenta de usuario vinculada (opcional)" />
-                        <select id="op_usuario" wire:model="form.user_id" class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                        <x-siger.select id="op_usuario" wire:model="form.user_id" class="mt-1 block w-full">
                             <option value="">Sin cuenta vinculada</option>
                             @foreach ($usuariosDisponibles as $usuario)
                                 <option value="{{ $usuario->id }}">
                                     {{ $usuario->name }} ({{ $usuario->username ?? $usuario->email }}){{ $usuario->departamento ? ' — '.$usuario->departamento->siglas : '' }}
                                 </option>
                             @endforeach
-                        </select>
+                        </x-siger.select>
                         <x-input-error for="form.user_id" class="mt-1" />
                     </div>
                 @endif

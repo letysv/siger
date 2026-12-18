@@ -9,8 +9,9 @@ use App\Models\Partida;
 use App\Models\Servicio;
 use App\Models\ServicioAcuse;
 use App\Models\ServicioArchivo;
-use App\Models\TipoServicio;
 use App\Models\User;
+use App\Services\Concerns\NormalizaEntrada;
+use App\Support\Reglas\ReglasPartida;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -28,6 +29,8 @@ use Throwable;
  */
 class ExpedienteService
 {
+    use NormalizaEntrada;
+
     private const DISCO_DOCUMENTOS = 'local';
 
     public function __construct(
@@ -503,16 +506,9 @@ class ExpedienteService
             'observaciones' => $this->textoOpcional($datos['observaciones'] ?? null),
         ];
 
-        $validados = Validator::make($normalizados, [
-            'tipo_servicio_id' => ['nullable', 'integer', 'exists:cat_tipo_servicios,id'],
-            'concepto' => ['required', 'string', 'max:2000'],
-            'cantidad_solicitada' => ['nullable', 'numeric', 'min:0.01', 'max:99999999.99'],
-            'unidad_medida' => ['nullable', 'string', 'max:100'],
-            'departamento_id' => ['nullable', 'integer', 'exists:cat_departamentos,id'],
-            'observaciones' => ['nullable', 'string', 'max:2000'],
-        ])->validate();
+        $validados = Validator::make($normalizados, ReglasPartida::base(conceptoRequerido: true))->validate();
 
-        $this->validarTipoServicioYCantidad(
+        ReglasPartida::validarTipoServicioYCantidad(
             $validados['tipo_servicio_id'],
             $validados['cantidad_solicitada'],
             $validados['unidad_medida'],
@@ -551,7 +547,7 @@ class ExpedienteService
      */
     private function validarDatosExpediente(array $normalizados, User $usuario): array
     {
-        $validados = Validator::make($normalizados, [
+        $validados = Validator::make($normalizados, array_merge([
             'numero_oficio' => ['nullable', 'string', 'max:100'],
             'fecha_oficio' => ['nullable', 'date'],
             'fecha_recepcion' => ['required', 'date'],
@@ -561,13 +557,7 @@ class ExpedienteService
             'asunto' => ['required', 'string', 'max:500'],
             'descripcion' => ['nullable', 'string', 'max:5000'],
             'es_via_rapida' => ['required', 'boolean'],
-            'tipo_servicio_id' => ['nullable', 'integer', 'exists:cat_tipo_servicios,id'],
-            'concepto' => ['nullable', 'string', 'max:2000'],
-            'cantidad_solicitada' => ['nullable', 'numeric', 'min:0.01', 'max:99999999.99'],
-            'unidad_medida' => ['nullable', 'string', 'max:100'],
-            'departamento_id' => ['nullable', 'integer', 'exists:cat_departamentos,id'],
-            'observaciones' => ['nullable', 'string', 'max:2000'],
-        ])->validate();
+        ], ReglasPartida::base(conceptoRequerido: false)))->validate();
 
         $area = Area::findOrFail($validados['area_solicitante_id']);
         if (! $area->activo) {
@@ -576,7 +566,7 @@ class ExpedienteService
             ]);
         }
 
-        $this->validarTipoServicioYCantidad(
+        ReglasPartida::validarTipoServicioYCantidad(
             $validados['tipo_servicio_id'],
             $validados['cantidad_solicitada'],
             $validados['unidad_medida'],
@@ -605,34 +595,6 @@ class ExpedienteService
         }
 
         return $validados;
-    }
-
-    private function validarTipoServicioYCantidad(?int $tipoServicioId, mixed $cantidadSolicitada, ?string $unidadMedida): void
-    {
-        if ($tipoServicioId === null) {
-            return;
-        }
-
-        $tipo = TipoServicio::findOrFail($tipoServicioId);
-        if (! $tipo->activo) {
-            throw ValidationException::withMessages([
-                'tipo_servicio_id' => 'El tipo de servicio seleccionado está inactivo.',
-            ]);
-        }
-
-        if ($tipo->requiere_cantidad) {
-            if ($cantidadSolicitada === null || (float) $cantidadSolicitada <= 0) {
-                throw ValidationException::withMessages([
-                    'cantidad_solicitada' => 'Este tipo de servicio requiere capturar una cantidad solicitada mayor a cero.',
-                ]);
-            }
-
-            if ($unidadMedida === null || trim($unidadMedida) === '') {
-                throw ValidationException::withMessages([
-                    'unidad_medida' => 'Este tipo de servicio requiere capturar la unidad de medida.',
-                ]);
-            }
-        }
     }
 
     private function validarDepartamentoActivo(?int $departamentoId): void
@@ -678,21 +640,5 @@ class ExpedienteService
                 'acuse.max' => 'El acuse no debe superar los 10 MB.',
             ]
         )->validate();
-    }
-
-    private function textoOpcional(mixed $valor): ?string
-    {
-        $texto = trim((string) ($valor ?? ''));
-
-        return $texto === '' ? null : $texto;
-    }
-
-    private function enteroOpcional(mixed $valor): ?int
-    {
-        if ($valor === null || $valor === '') {
-            return null;
-        }
-
-        return (int) $valor;
     }
 }

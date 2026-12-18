@@ -17,6 +17,7 @@ use App\Models\ServicioFolio;
 use App\Models\SolicitudMaterial;
 use App\Models\TipoServicio;
 use App\Models\User;
+use App\Services\Concerns\NormalizaEntrada;
 use Carbon\CarbonInterface;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
@@ -35,7 +36,10 @@ use Throwable;
  */
 class PartidaService
 {
+    use NormalizaEntrada;
+
     private const DISCO_DOCUMENTOS = 'local';
+
     /**
      * Consulta de partidas acotada al alcance autorizado del usuario.
      *
@@ -929,12 +933,5 @@ class PartidaService
             'folio' => $textoFolio,
             'fecha_asignacion' => $fecha,
         ]);
-    }
-
-    private function textoOpcional(mixed $valor): ?string
-    {
-        $texto = trim((string) ($valor ?? ''));
-
-        return $texto === '' ? null : $texto;
     }
 }

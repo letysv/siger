@@ -11,6 +11,7 @@ use App\Models\HistorialTurnado;
 use App\Models\Operativo;
 use App\Models\OperativoPartida;
 use App\Models\Partida;
+use App\Models\RegistroBitacora;
 use App\Models\Servicio;
 use App\Models\ServicioFolio;
 use App\Models\User;
@@ -20,7 +21,6 @@ use Database\Seeders\EstadosHelpDeskSeeder;
 use Database\Seeders\PermisosHelpDeskSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
-use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
@@ -339,7 +339,7 @@ class PartidasTurnadoTest extends TestCase
 
         $this->assertGreaterThanOrEqual(
             1,
-            Activity::where('log_name', 'folios')->count() + Activity::where('log_name', 'partidas')->count()
+            RegistroBitacora::where('log_name', 'folios')->count() + RegistroBitacora::where('log_name', 'partidas')->count()
         );
     }
 

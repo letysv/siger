@@ -41,7 +41,7 @@ class DatabaseSeederTest extends TestCase
         $this->assertDatabaseCount('cat_departamentos', 4);
         $this->assertDatabaseCount('cat_estados', 7);
         $this->assertDatabaseCount('roles', 5);
-        $this->assertDatabaseCount('permissions', 26);
+        $this->assertDatabaseCount('permissions', 29);
         $this->assertDatabaseCount('cat_operativos', 39);
         $this->assertSame(53, User::whereNull('email')->count());
         $this->assertDatabaseHas('cat_departamentos', ['siglas' => 'DRMSG', 'activo' => true]);

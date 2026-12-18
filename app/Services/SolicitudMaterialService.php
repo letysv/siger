@@ -8,8 +8,9 @@ use App\Models\HistorialSolicitudMaterial;
 use App\Models\Partida;
 use App\Models\Servicio;
 use App\Models\SolicitudMaterial;
-use App\Models\TipoServicio;
 use App\Models\User;
+use App\Services\Concerns\NormalizaEntrada;
+use App\Support\Reglas\ReglasPartida;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +23,8 @@ use Illuminate\Validation\ValidationException;
  */
 class SolicitudMaterialService
 {
+    use NormalizaEntrada;
+
     public function __construct(
         private readonly PartidaService $partidaService,
     ) {}
@@ -276,38 +279,28 @@ class SolicitudMaterialService
             'observaciones_direccion' => $this->textoOpcional($datosPartida['observaciones_direccion'] ?? null),
         ];
 
-        $validados = Validator::make($normalizados, [
-            'tipo_servicio_id' => ['required', 'integer', 'exists:cat_tipo_servicios,id'],
-            'concepto' => ['required', 'string', 'max:2000'],
-            'cantidad_solicitada' => ['nullable', 'numeric', 'min:0.01', 'max:99999999.99'],
-            'unidad_medida' => ['nullable', 'string', 'max:100'],
-            'observaciones_direccion' => ['nullable', 'string', 'max:2000'],
-        ], [
-            'tipo_servicio_id.required' => 'Debes seleccionar el tipo de servicio para la partida de Adquisiciones.',
-            'concepto.required' => 'Debes capturar el concepto de la nueva partida para Adquisiciones.',
-        ])->validate();
+        $validados = Validator::make(
+            $normalizados,
+            array_merge(
+                ReglasPartida::base(
+                    conceptoRequerido: true,
+                    tipoServicioRequerido: true,
+                    incluirDepartamento: false,
+                    incluirObservaciones: false,
+                ),
+                ['observaciones_direccion' => ['nullable', 'string', 'max:2000']]
+            ),
+            [
+                'tipo_servicio_id.required' => 'Debes seleccionar el tipo de servicio para la partida de Adquisiciones.',
+                'concepto.required' => 'Debes capturar el concepto de la nueva partida para Adquisiciones.',
+            ]
+        )->validate();
 
-        if ($validados['tipo_servicio_id'] !== null) {
-            $tipo = TipoServicio::findOrFail($validados['tipo_servicio_id']);
-            if (! $tipo->activo) {
-                throw ValidationException::withMessages([
-                    'tipo_servicio_id' => 'El tipo de servicio seleccionado está inactivo.',
-                ]);
-            }
-
-            if ($tipo->requiere_cantidad) {
-                if ($validados['cantidad_solicitada'] === null || (float) $validados['cantidad_solicitada'] <= 0) {
-                    throw ValidationException::withMessages([
-                        'cantidad_solicitada' => 'El tipo de servicio requiere una cantidad solicitada mayor a cero.',
-                    ]);
-                }
-                if ($validados['unidad_medida'] === null) {
-                    throw ValidationException::withMessages([
-                        'unidad_medida' => 'El tipo de servicio requiere capturar la unidad de medida.',
-                    ]);
-                }
-            }
-        }
+        ReglasPartida::validarTipoServicioYCantidad(
+            $validados['tipo_servicio_id'],
+            $validados['cantidad_solicitada'],
+            $validados['unidad_medida'],
+        );
 
         return DB::transaction(function () use ($solicitud, $validados, $direccion): SolicitudMaterial {
             $bloqueada = SolicitudMaterial::whereKey($solicitud->getKey())->lockForUpdate()->firstOrFail();
@@ -405,21 +398,5 @@ class SolicitudMaterialService
         }
 
         return $validados;
-    }
-
-    private function textoOpcional(mixed $valor): ?string
-    {
-        $texto = trim((string) ($valor ?? ''));
-
-        return $texto === '' ? null : $texto;
-    }
-
-    private function enteroOpcional(mixed $valor): ?int
-    {
-        if ($valor === null || $valor === '') {
-            return null;
-        }
-
-        return (int) $valor;
     }
 }

@@ -113,7 +113,7 @@ no se concede al Jefe la creación directa de esa partida.
 2. Recepción de Dirección (`Recepción/Coordinador` con `departamento_id = NULL`) puede consultar y adjuntar documentos/acuses en los expedientes que registró o que aún no tienen departamento asignado, manteniendo el turnado ordinario en Administración.
 3. Un Jefe consulta un resumen de seguimiento (número de partida, folio ADQ, estado y conclusión) de la partida ADQ derivada dentro del detalle de su solicitud de materiales, sin abrir acceso general a partidas de ADQ.
 
-Los permisos de usuarios, catálogos, auditoría y reportes se mantienen en su alcance administrativo hasta que se definan identificadores propios en sus módulos.
+Los permisos administrativos de módulo (`catalogos.ver`, `usuarios.ver`, `auditoria.ver`) se conceden únicamente a `Super usuario` y `Administrador` (alcance G), sumando 29 permisos en `PermisosHelpDeskSeeder`. Los reportes (RF-023) se mantienen en su alcance administrativo hasta que se apruebe su módulo.
 
 ## Departamentos iniciales
 

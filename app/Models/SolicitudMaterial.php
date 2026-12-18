@@ -49,13 +49,28 @@ class SolicitudMaterial extends Model
             ->dontSubmitEmptyLogs();
     }
 
-    public function partidaOriginal(): BelongsTo { return $this->belongsTo(Partida::class, 'partida_id'); }
+    public function partidaOriginal(): BelongsTo
+    {
+        return $this->belongsTo(Partida::class, 'partida_id');
+    }
 
-    public function partidaGenerada(): BelongsTo { return $this->belongsTo(Partida::class, 'partida_generada_id'); }
+    public function partidaGenerada(): BelongsTo
+    {
+        return $this->belongsTo(Partida::class, 'partida_generada_id');
+    }
 
-    public function solicitante(): BelongsTo { return $this->belongsTo(User::class, 'usuario_solicitante_id'); }
+    public function solicitante(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'usuario_solicitante_id');
+    }
 
-    public function resolutor(): BelongsTo { return $this->belongsTo(User::class, 'usuario_resolucion_id'); }
+    public function resolutor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'usuario_resolucion_id');
+    }
 
-    public function historial(): HasMany { return $this->hasMany(HistorialSolicitudMaterial::class, 'solicitud_material_id'); }
+    public function historial(): HasMany
+    {
+        return $this->hasMany(HistorialSolicitudMaterial::class, 'solicitud_material_id');
+    }
 }

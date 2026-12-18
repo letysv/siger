@@ -48,17 +48,38 @@ class Servicio extends Model
             ->dontSubmitEmptyLogs();
     }
 
-    public function areaSolicitante(): BelongsTo { return $this->belongsTo(Area::class, 'area_solicitante_id'); }
+    public function areaSolicitante(): BelongsTo
+    {
+        return $this->belongsTo(Area::class, 'area_solicitante_id');
+    }
 
-    public function estado(): BelongsTo { return $this->belongsTo(Estado::class, 'estado_id'); }
+    public function estado(): BelongsTo
+    {
+        return $this->belongsTo(Estado::class, 'estado_id');
+    }
 
-    public function usuario(): BelongsTo { return $this->belongsTo(User::class, 'usuario_id'); }
+    public function usuario(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'usuario_id');
+    }
 
-    public function partidas(): HasMany { return $this->hasMany(Partida::class, 'servicio_id'); }
+    public function partidas(): HasMany
+    {
+        return $this->hasMany(Partida::class, 'servicio_id');
+    }
 
-    public function folios(): HasMany { return $this->hasMany(ServicioFolio::class, 'servicio_id'); }
+    public function folios(): HasMany
+    {
+        return $this->hasMany(ServicioFolio::class, 'servicio_id');
+    }
 
-    public function archivos(): HasMany { return $this->hasMany(ServicioArchivo::class, 'servicio_id'); }
+    public function archivos(): HasMany
+    {
+        return $this->hasMany(ServicioArchivo::class, 'servicio_id');
+    }
 
-    public function acuses(): HasMany { return $this->hasMany(ServicioAcuse::class, 'servicio_id'); }
+    public function acuses(): HasMany
+    {
+        return $this->hasMany(ServicioAcuse::class, 'servicio_id');
+    }
 }

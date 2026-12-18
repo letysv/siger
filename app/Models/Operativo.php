@@ -34,9 +34,18 @@ class Operativo extends Model
             ->dontSubmitEmptyLogs();
     }
 
-    public function departamento(): BelongsTo { return $this->belongsTo(Departamento::class, 'departamento_id'); }
+    public function departamento(): BelongsTo
+    {
+        return $this->belongsTo(Departamento::class, 'departamento_id');
+    }
 
-    public function usuario(): BelongsTo { return $this->belongsTo(User::class, 'user_id'); }
+    public function usuario(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
 
-    public function asignaciones(): HasMany { return $this->hasMany(OperativoPartida::class, 'operativo_id'); }
+    public function asignaciones(): HasMany
+    {
+        return $this->hasMany(OperativoPartida::class, 'operativo_id');
+    }
 }

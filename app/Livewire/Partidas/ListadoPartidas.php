@@ -118,7 +118,7 @@ class ListadoPartidas extends Component
 
     public function mount(): void
     {
-        $this->autorizarListado();
+        Gate::authorize('viewAny', Partida::class);
     }
 
     public function updatedBuscar(): void
@@ -675,7 +675,9 @@ class ListadoPartidas extends Component
 
     public function render(PartidaService $partidaService): View
     {
-        $usuario = $this->autorizarListado();
+        Gate::authorize('viewAny', Partida::class);
+        /** @var User $usuario */
+        $usuario = Auth::user();
         $busqueda = trim($this->buscar);
 
         $baseQuery = $partidaService->queryVisiblesPara($usuario);
@@ -710,7 +712,7 @@ class ListadoPartidas extends Component
             })
             ->when(is_numeric($this->expedienteFiltro), fn (Builder $q) => $q->where('servicio_id', (int) $this->expedienteFiltro))
             ->orderByDesc('id');
-        $partidas = WindowedPaginator::paginate($partidasQuery, 12);
+        $partidas = WindowedPaginator::paginate($partidasQuery, (int) config('siger.paginacion.por_pagina', 12));
 
         $departamentos = Departamento::orderBy('nombre')->get();
         $departamentosActivos = $departamentos->where('activo', true)
@@ -967,18 +969,6 @@ class ListadoPartidas extends Component
 
         return $lista->filter(fn (Departamento $depto): bool => ! $depto->esDireccion()
             && Gate::allows($ability, [$partida, $depto]))->values();
-    }
-
-    private function autorizarListado(): User
-    {
-        /** @var User|null $usuario */
-        $usuario = Auth::user();
-        abort_unless(
-            $usuario !== null && $usuario->activo && $usuario->checkPermissionTo('partidas.ver', 'web'),
-            403
-        );
-
-        return $usuario;
     }
 
     private function limpiarMensajes(): void

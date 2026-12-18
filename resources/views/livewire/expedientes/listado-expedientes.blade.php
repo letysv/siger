@@ -27,37 +27,35 @@
                          placeholder="Oficio, asunto, solicitante o folio..."
                          class="w-full text-sm lg:col-span-2" />
 
-                <select wire:model.live="areaFiltro"
-                        class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                <x-siger.select wire:model.live="areaFiltro">
                     <option value="">Todas las áreas</option>
                     @foreach ($areas as $area)
                         <option value="{{ $area->id }}">{{ $area->clave }} — {{ $area->nombre }}</option>
                     @endforeach
-                </select>
+                </x-siger.select>
 
-                <select wire:model.live="estadoFiltro"
-                        class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                <x-siger.select wire:model.live="estadoFiltro">
                     <option value="">Todos los estados</option>
                     @foreach ($estados as $estado)
                         <option value="{{ $estado->id }}">{{ $estado->nombre }}</option>
                     @endforeach
-                </select>
+                </x-siger.select>
 
                 <div class="flex gap-2">
-                    <select wire:model.live="ejercicioFiltro"
-                            class="w-1/2 border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                    <x-siger.select wire:model.live="ejercicioFiltro"
+                            class="w-1/2">
                         <option value="">Año</option>
                         @foreach ($ejercicios as $anio)
                             <option value="{{ $anio }}">{{ $anio }}</option>
                         @endforeach
-                    </select>
+                    </x-siger.select>
 
-                    <select wire:model.live="viaRapidaFiltro"
-                            class="w-1/2 border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                    <x-siger.select wire:model.live="viaRapidaFiltro"
+                            class="w-1/2">
                         <option value="">Vía</option>
                         <option value="1">Vía rápida</option>
                         <option value="0">Ordinaria</option>
-                    </select>
+                    </x-siger.select>
                 </div>
             </div>
 
@@ -103,7 +101,7 @@
                                     {{ $expediente->numero_oficio ?: 'Sin número de oficio' }}
                                 </div>
                                 <div class="text-[11px] text-slate-400">
-                                    Recibido: {{ $expediente->fecha_recepcion?->format('d/m/Y H:i') }}
+                                    Recibido: {{ \App\Support\Formato::fechaHora($expediente->fecha_recepcion) }}
                                 </div>
                             </td>
                             <td class="px-6 py-3.5">
@@ -158,11 +156,7 @@
             </table>
         </div>
 
-        @if ($expedientes->hasPages())
-            <div class="px-6 py-4 border-t border-slate-100">
-                {{ $expedientes->links() }}
-            </div>
-        @endif
+        <x-siger.paginacion :items="$expedientes" />
     </div>
         </div>
     </div>

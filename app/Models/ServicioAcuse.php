@@ -25,11 +25,23 @@ class ServicioAcuse extends Model
             ->dontSubmitEmptyLogs();
     }
 
-    public function servicio(): BelongsTo { return $this->belongsTo(Servicio::class, 'servicio_id'); }
+    public function servicio(): BelongsTo
+    {
+        return $this->belongsTo(Servicio::class, 'servicio_id');
+    }
 
-    public function original(): BelongsTo { return $this->belongsTo(self::class, 'acuse_original_id'); }
+    public function original(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'acuse_original_id');
+    }
 
-    public function sustituto(): HasOne { return $this->hasOne(self::class, 'acuse_original_id'); }
+    public function sustituto(): HasOne
+    {
+        return $this->hasOne(self::class, 'acuse_original_id');
+    }
 
-    public function usuarioSustitucion(): BelongsTo { return $this->belongsTo(User::class, 'sustituido_por'); }
+    public function usuarioSustitucion(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'sustituido_por');
+    }
 }

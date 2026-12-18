@@ -10,13 +10,13 @@
 | Si la ruta todavía no existe, el elemento aparece deshabilitado como
 | "Próximamente"; basta con registrar la ruta en la fase correspondiente.
 |
-| Los módulos de administración (catálogos, usuarios, auditoría) aún no
-| tienen permisos propios: se limitan por rol hasta que se aprueben sus
-| identificadores (fases 1 y 7).
-|
 */
 
 return [
+
+    'paginacion' => [
+        'por_pagina' => 12,
+    ],
 
     'menu' => [
         [
@@ -64,7 +64,7 @@ return [
             'etiqueta' => 'Catálogos',
             'ruta' => 'catalogos.index',
             'activa' => 'catalogos.*',
-            'roles' => ['Super usuario', 'Administrador'],
+            'permisos' => ['catalogos.ver'],
             'descripcion' => 'Áreas, departamentos, tipos de servicio y operativos.',
             'fase' => 1,
             'color' => 'indigo',
@@ -74,7 +74,7 @@ return [
             'etiqueta' => 'Usuarios',
             'ruta' => 'usuarios.index',
             'activa' => 'usuarios.*',
-            'roles' => ['Super usuario', 'Administrador'],
+            'permisos' => ['usuarios.ver'],
             'descripcion' => 'Cuentas, roles y departamento de adscripción.',
             'fase' => 1,
             'color' => 'violet',
@@ -84,7 +84,7 @@ return [
             'etiqueta' => 'Auditoría',
             'ruta' => 'auditoria.index',
             'activa' => 'auditoria.*',
-            'roles' => ['Super usuario', 'Administrador'],
+            'permisos' => ['auditoria.ver'],
             'descripcion' => 'Bitácora de operaciones del sistema.',
             'fase' => 7,
             'color' => 'sky',

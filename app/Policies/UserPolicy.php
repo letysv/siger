@@ -11,7 +11,7 @@ class UserPolicy
 
     public function viewAny(User $actor): bool
     {
-        return $this->generalAccess($actor);
+        return $this->permits($actor, 'usuarios.ver') && $this->generalAccess($actor);
     }
 
     public function view(User $actor, User $target): bool

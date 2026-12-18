@@ -32,9 +32,18 @@ class ServicioFolio extends Model
             ->dontSubmitEmptyLogs();
     }
 
-    public function servicio(): BelongsTo { return $this->belongsTo(Servicio::class, 'servicio_id'); }
+    public function servicio(): BelongsTo
+    {
+        return $this->belongsTo(Servicio::class, 'servicio_id');
+    }
 
-    public function departamento(): BelongsTo { return $this->belongsTo(Departamento::class, 'departamento_id'); }
+    public function departamento(): BelongsTo
+    {
+        return $this->belongsTo(Departamento::class, 'departamento_id');
+    }
 
-    public function partidas(): HasMany { return $this->hasMany(Partida::class, 'servicio_folio_id'); }
+    public function partidas(): HasMany
+    {
+        return $this->hasMany(Partida::class, 'servicio_folio_id');
+    }
 }

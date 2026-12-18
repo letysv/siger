@@ -78,7 +78,9 @@ class GestionSolicitudesMateriales extends Component
 
     public function mount(): void
     {
-        $usuario = $this->autorizarModulo();
+        Gate::authorize('viewAny', SolicitudMaterial::class);
+        /** @var User $usuario */
+        $usuario = Auth::user();
 
         $partidaQueryId = request()->integer('partida');
         if ($partidaQueryId > 0 && $usuario->checkPermissionTo('solicitudes_materiales.crear', 'web')) {
@@ -109,7 +111,9 @@ class GestionSolicitudesMateriales extends Component
         $this->limpiarMensajes();
         $this->resetValidation();
 
-        $usuario = $this->autorizarModulo();
+        Gate::authorize('viewAny', SolicitudMaterial::class);
+        /** @var User $usuario */
+        $usuario = Auth::user();
         abort_unless(
             $usuario->checkPermissionTo('solicitudes_materiales.crear', 'web')
             && $usuario->hasRole('Jefe')
@@ -408,7 +412,9 @@ class GestionSolicitudesMateriales extends Component
 
     public function render(SolicitudMaterialService $service): View
     {
-        $usuario = $this->autorizarModulo();
+        Gate::authorize('viewAny', SolicitudMaterial::class);
+        /** @var User $usuario */
+        $usuario = Auth::user();
         $esDireccion = $usuario->hasAnyRole(['Super usuario', 'Administrador']);
         $esJefe = $usuario->hasRole('Jefe') && $usuario->departamento_id !== null;
         $puedeCrear = $esJefe && $usuario->checkPermissionTo('solicitudes_materiales.crear', 'web');
@@ -445,7 +451,7 @@ class GestionSolicitudesMateriales extends Component
                 $q->whereHas('partidaOriginal', fn (Builder $p) => $p->where('departamento_id', (int) $this->departamentoFiltro));
             })
             ->orderByDesc('id');
-        $solicitudes = WindowedPaginator::paginate($solicitudesQuery, 12);
+        $solicitudes = WindowedPaginator::paginate($solicitudesQuery, (int) config('siger.paginacion.por_pagina', 12));
         $accionesPorSolicitud = $this->calcularAccionesPorSolicitud($solicitudes->getCollection(), $usuario);
 
         $solicitudModal = $this->solicitudSeleccionadaId !== null
@@ -569,18 +575,6 @@ class GestionSolicitudesMateriales extends Component
         }
 
         return $acciones;
-    }
-
-    private function autorizarModulo(): User
-    {
-        /** @var User|null $usuario */
-        $usuario = Auth::user();
-        abort_unless(
-            $usuario !== null && $usuario->activo && $usuario->checkPermissionTo('solicitudes_materiales.ver', 'web'),
-            403
-        );
-
-        return $usuario;
     }
 
     private function limpiarMensajes(): void

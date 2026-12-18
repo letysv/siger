@@ -12,6 +12,11 @@ class PartidaPolicy
 {
     use ChecksHelpDeskAccess;
 
+    public function viewAny(User $user): bool
+    {
+        return $this->permits($user, 'partidas.ver');
+    }
+
     public function view(User $user, Partida $partida): bool
     {
         return $this->permits($user, 'partidas.ver') && $this->canReadPartida($user, $partida);

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-
 use App\Livewire\Expedientes\DetalleExpediente;
 use App\Livewire\Materiales\GestionSolicitudesMateriales;
 use App\Livewire\Partidas\ListadoPartidas;
@@ -10,8 +9,8 @@ use App\Models\Area;
 use App\Models\Departamento;
 use App\Models\Operativo;
 use App\Models\Partida;
+use App\Models\RegistroBitacora;
 use App\Models\Servicio;
-use App\Models\SolicitudMaterial;
 use App\Models\TipoServicio;
 use App\Models\User;
 use App\Services\CatalogoService;
@@ -31,10 +30,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Laravel\Jetstream\Jetstream;
 use Livewire\Livewire;
-use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
-
 
 class SaneamientoEtapaATest extends TestCase
 {
@@ -167,7 +164,7 @@ class SaneamientoEtapaATest extends TestCase
         // Un archivo adjunto genera exactamente 1 evento en activity_log sin rastro de tmp-*.pdf
         $pdf = UploadedFile::fake()->create('oficio.pdf', 120, 'application/pdf');
         $archivo = app(ExpedienteService::class)->adjuntarArchivo($servicio, $pdf, $admin);
-        $logsDoc = Activity::where('subject_type', $archivo::class)->where('subject_id', $archivo->id)->get();
+        $logsDoc = RegistroBitacora::where('subject_type', $archivo::class)->where('subject_id', $archivo->id)->get();
         $this->assertCount(1, $logsDoc);
         $this->assertStringNotContainsString('tmp-', $logsDoc->first()->properties->toJson());
 
@@ -199,7 +196,7 @@ class SaneamientoEtapaATest extends TestCase
         $matService->solicitarInformacion($sol->fresh(), $admin, 'Indicar si es izquierda o derecha');
         $matService->enviar($sol->fresh(), $jefe2, 'Se requiere cerradura derecha');
         $this->assertSame('ENVIADA', $sol->fresh()->estado);
-        
+
         // Autorizar sin tipo_servicio_id ahora exige validación obligatoria
         Livewire::actingAs($admin)
             ->test(GestionSolicitudesMateriales::class)

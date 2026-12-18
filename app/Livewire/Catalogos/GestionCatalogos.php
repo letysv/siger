@@ -266,7 +266,7 @@ class GestionCatalogos extends Component
             $query->where('activo', false);
         }
 
-        return WindowedPaginator::paginate($query, 10);
+        return WindowedPaginator::paginate($query, (int) config('siger.paginacion.por_pagina', 12));
     }
 
     private function consultarUsuariosDisponibles()

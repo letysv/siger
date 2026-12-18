@@ -7,6 +7,7 @@ use App\Models\Departamento;
 use App\Models\Operativo;
 use App\Models\TipoServicio;
 use App\Models\User;
+use App\Services\Concerns\NormalizaEntrada;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -18,6 +19,8 @@ use Illuminate\Validation\ValidationException;
  */
 class CatalogoService
 {
+    use NormalizaEntrada;
+
     public function guardarArea(array $datos, ?Area $area = null): Area
     {
         $normalizados = [
@@ -233,12 +236,5 @@ class CatalogoService
 
             return $registro;
         });
-    }
-
-    private function textoOpcional(mixed $valor): ?string
-    {
-        $texto = trim((string) ($valor ?? ''));
-
-        return $texto === '' ? null : $texto;
     }
 }

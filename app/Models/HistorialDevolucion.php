@@ -45,13 +45,28 @@ class HistorialDevolucion extends Model
             ->dontSubmitEmptyLogs();
     }
 
-    public function partida(): BelongsTo { return $this->belongsTo(Partida::class, 'partida_id'); }
+    public function partida(): BelongsTo
+    {
+        return $this->belongsTo(Partida::class, 'partida_id');
+    }
 
-    public function usuario(): BelongsTo { return $this->belongsTo(User::class, 'usuario_id'); }
+    public function usuario(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'usuario_id');
+    }
 
-    public function estadoAnterior(): BelongsTo { return $this->belongsTo(Estado::class, 'estado_anterior_id'); }
+    public function estadoAnterior(): BelongsTo
+    {
+        return $this->belongsTo(Estado::class, 'estado_anterior_id');
+    }
 
-    public function usuarioReanudacion(): BelongsTo { return $this->belongsTo(User::class, 'reanudado_por'); }
+    public function usuarioReanudacion(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reanudado_por');
+    }
 
-    public function usuarioCierre(): BelongsTo { return $this->belongsTo(User::class, 'cerrado_por'); }
+    public function usuarioCierre(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cerrado_por');
+    }
 }

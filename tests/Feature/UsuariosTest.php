@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Livewire\Usuarios\GestionUsuarios;
 use App\Models\Departamento;
 use App\Models\Operativo;
+use App\Models\RegistroBitacora;
 use App\Models\User;
 use Database\Seeders\DepartamentosHelpDeskSeeder;
 use Database\Seeders\EstadosHelpDeskSeeder;
@@ -14,7 +15,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
-use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
@@ -85,7 +85,7 @@ class UsuariosTest extends TestCase
         $this->assertNotNull($creado->email_verified_at);
 
         // No expone password en activity_log
-        $logs = Activity::where('log_name', 'usuarios')
+        $logs = RegistroBitacora::where('log_name', 'usuarios')
             ->where('subject_type', User::class)
             ->where('subject_id', $creado->id)
             ->get();
@@ -142,7 +142,7 @@ class UsuariosTest extends TestCase
         $this->assertAuthenticatedAs($usuario);
         $this->assertGreaterThanOrEqual(
             1,
-            Activity::where('log_name', 'autenticacion')
+            RegistroBitacora::where('log_name', 'autenticacion')
                 ->where('causer_id', $usuario->id)
                 ->where('description', 'Inicio de sesión')
                 ->count()

@@ -4,12 +4,15 @@ namespace App\Policies;
 
 use App\Models\RegistroBitacora;
 use App\Models\User;
+use App\Policies\Concerns\ChecksHelpDeskAccess;
 
 class RegistroBitacoraPolicy
 {
+    use ChecksHelpDeskAccess;
+
     public function viewAny(User $user): bool
     {
-        return $user->activo && $user->hasAnyRole(['Super usuario', 'Administrador']);
+        return $this->permits($user, 'auditoria.ver') && $this->generalAccess($user);
     }
 
     public function view(User $user, RegistroBitacora $registro): bool

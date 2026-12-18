@@ -23,6 +23,7 @@ class PermisosHelpDeskSeeder extends Seeder
             'solicitudes_materiales.autorizar', 'solicitudes_materiales.rechazar',
             'solicitudes_materiales.ver_historial', 'operativos_partida.asignar',
             'operativos_partida.finalizar', 'documentos.ver', 'documentos.descargar',
+            'catalogos.ver', 'usuarios.ver', 'auditoria.ver',
         ];
 
         $consulta = ['servicios.ver', 'partidas.ver', 'documentos.ver', 'documentos.descargar'];

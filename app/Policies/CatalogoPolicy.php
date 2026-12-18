@@ -12,7 +12,7 @@ class CatalogoPolicy
 
     public function viewAny(User $user): bool
     {
-        return $this->generalAccess($user);
+        return $this->permits($user, 'catalogos.ver') && $this->generalAccess($user);
     }
 
     public function view(User $user, Model $registro): bool

@@ -10,8 +10,10 @@ use App\Livewire\Materiales\GestionSolicitudesMateriales;
 use App\Livewire\Partidas\ListadoPartidas;
 use App\Livewire\Usuarios\GestionUsuarios;
 use App\Models\Area;
+use App\Models\Partida;
 use App\Models\RegistroBitacora;
 use App\Models\Servicio;
+use App\Models\SolicitudMaterial;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -41,7 +43,7 @@ Route::middleware([
 
     Route::get('/expedientes', ListadoExpedientes::class)
         ->name('expedientes.index')
-        ->middleware('can:servicios.ver');
+        ->can('viewAny', Servicio::class);
 
     Route::get('/expedientes/registrar', RegistrarExpediente::class)
         ->name('expedientes.create')
@@ -65,7 +67,7 @@ Route::middleware([
 
     Route::get('/partidas', ListadoPartidas::class)
         ->name('partidas.index')
-        ->middleware('can:partidas.ver');
+        ->can('viewAny', Partida::class);
 
     Route::get('/partidas/conclusiones/{registro}/conformidad/ver', [DocumentoExpedienteController::class, 'verConformidad'])
         ->name('partidas.conformidad.ver');
@@ -83,7 +85,7 @@ Route::middleware([
 
     Route::get('/solicitudes-materiales', GestionSolicitudesMateriales::class)
         ->name('solicitudes-materiales.index')
-        ->middleware('can:solicitudes_materiales.ver');
+        ->can('viewAny', SolicitudMaterial::class);
 
     Route::get('/auditoria', BitacoraAuditoria::class)
         ->name('auditoria.index')

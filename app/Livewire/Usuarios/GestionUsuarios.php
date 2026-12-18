@@ -255,7 +255,7 @@ class GestionUsuarios extends Component
             ->when($this->estadoFiltro === 'activos', fn (Builder $q) => $q->where('activo', true))
             ->when($this->estadoFiltro === 'inactivos', fn (Builder $q) => $q->where('activo', false))
             ->orderBy('name');
-        $usuarios = WindowedPaginator::paginate($usuariosQuery, 12);
+        $usuarios = WindowedPaginator::paginate($usuariosQuery, (int) config('siger.paginacion.por_pagina', 12));
 
         $departamentos = Departamento::query()
             ->orderByDesc('activo')

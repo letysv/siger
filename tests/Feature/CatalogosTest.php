@@ -6,6 +6,7 @@ use App\Livewire\Catalogos\GestionCatalogos;
 use App\Models\Area;
 use App\Models\Departamento;
 use App\Models\Operativo;
+use App\Models\RegistroBitacora;
 use App\Models\TipoServicio;
 use App\Models\User;
 use Database\Seeders\DepartamentosHelpDeskSeeder;
@@ -13,7 +14,6 @@ use Database\Seeders\EstadosHelpDeskSeeder;
 use Database\Seeders\PermisosHelpDeskSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
-use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Concerns\MeasuresQueries;
 use Tests\TestCase;
@@ -102,7 +102,7 @@ class CatalogosTest extends TestCase
 
         $this->assertGreaterThanOrEqual(
             3,
-            Activity::where('log_name', 'catalogos')
+            RegistroBitacora::where('log_name', 'catalogos')
                 ->where('subject_type', Area::class)
                 ->where('subject_id', $area->id)
                 ->count()

@@ -24,23 +24,7 @@
         </div>
     @endif
 
-    @if ($mensajeExito)
-        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 flex items-center justify-between gap-3">
-            <span>{{ $mensajeExito }}</span>
-            <button type="button" wire:click="$set('mensajeExito', null)" class="text-emerald-600 hover:text-emerald-800 font-semibold text-xs">
-                Cerrar
-            </button>
-        </div>
-    @endif
-
-    @if ($mensajeError)
-        <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 flex items-center justify-between gap-3">
-            <span>{{ $mensajeError }}</span>
-            <button type="button" wire:click="$set('mensajeError', null)" class="text-red-600 hover:text-red-800 font-semibold text-xs">
-                Cerrar
-            </button>
-        </div>
-    @endif
+    <x-siger.mensajes :exito="$mensajeExito" :error="$mensajeError" />
 
     @if ($partidasDevueltasCount > 0)
         <div class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 font-medium">
@@ -68,7 +52,7 @@
 
             <div class="text-xs text-slate-500 sm:text-right space-y-1">
                 <div>Ejercicio: <span class="font-semibold text-slate-700">{{ $expediente->ejercicio }}</span></div>
-                <div>Recepción: <span class="font-semibold text-slate-700">{{ $expediente->fecha_recepcion?->format('d/m/Y H:i') }}</span></div>
+                <div>Recepción: <span class="font-semibold text-slate-700">{{ \App\Support\Formato::fechaHora($expediente->fecha_recepcion) }}</span></div>
                 <div>Capturó: <span class="font-semibold text-slate-700">{{ $expediente->usuario?->name }}</span></div>
                 @if ($puedeEditarExpediente)
                     <div class="pt-1">
@@ -87,7 +71,7 @@
             </div>
             <div>
                 <div class="text-xs font-semibold uppercase tracking-wide text-slate-400">Fecha de oficio</div>
-                <div class="mt-1 text-slate-800">{{ $expediente->fecha_oficio?->format('d/m/Y') ?: '—' }}</div>
+                <div class="mt-1 text-slate-800">{{ \App\Support\Formato::fecha($expediente->fecha_oficio) }}</div>
             </div>
             <div>
                 <div class="text-xs font-semibold uppercase tracking-wide text-slate-400">Área solicitante</div>
@@ -241,7 +225,7 @@
                     <li class="py-2.5 flex items-center justify-between gap-3">
                         <div class="min-w-0">
                             <div class="font-medium text-slate-800 truncate">{{ $archivo->nombre }}</div>
-                            <div class="text-[11px] text-slate-400">{{ $archivo->created_at?->format('d/m/Y H:i') }}</div>
+                            <div class="text-[11px] text-slate-400">{{ \App\Support\Formato::fechaHora($archivo->created_at) }}</div>
                         </div>
                         <div class="flex items-center gap-3 shrink-0">
                             @can('view', $archivo)
@@ -278,7 +262,7 @@
                                     {{ $acuse->nombre }}
                                     <span class="ms-1 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">Vigente</span>
                                 </div>
-                                <div class="text-[11px] text-slate-400">{{ $acuse->created_at?->format('d/m/Y H:i') }}</div>
+                                <div class="text-[11px] text-slate-400">{{ \App\Support\Formato::fechaHora($acuse->created_at) }}</div>
                             </div>
                             <div class="flex items-center gap-3 shrink-0">
                                 @can('view', $acuse)
@@ -314,7 +298,7 @@
                     <ul class="mt-2 divide-y divide-slate-100">
                         @foreach ($acusesHistoricos as $acuseHist)
                             <li class="py-2 flex items-center justify-between gap-2 text-slate-500">
-                                <span class="truncate">{{ $acuseHist->nombre }} · {{ $acuseHist->created_at?->format('d/m/Y H:i') }}</span>
+                                <span class="truncate">{{ $acuseHist->nombre }} · {{ \App\Support\Formato::fechaHora($acuseHist->created_at) }}</span>
                                 <span class="flex items-center gap-2 shrink-0">
                                     @can('view', $acuseHist)
                                         <a href="{{ route('expedientes.acuses.ver', $acuseHist) }}" target="_blank" class="font-semibold text-siger-700 hover:text-siger-900">Ver</a>
@@ -342,30 +326,30 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <x-label for="p_tipo" value="Tipo de servicio" />
-                        <select id="p_tipo" wire:model.live="partidaForm.tipo_servicio_id" class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                        <x-siger.select id="p_tipo" wire:model.live="partidaForm.tipo_servicio_id" class="mt-1 block w-full">
                             <option value="">Por definir</option>
                             @foreach ($tiposServicio as $tipo)
                                 <option value="{{ $tipo->id }}">{{ $tipo->descripcion }}</option>
                             @endforeach
-                        </select>
+                        </x-siger.select>
                         <x-input-error for="partidaForm.tipo_servicio_id" class="mt-1" />
                     </div>
 
                     <div>
                         <x-label for="p_depto" value="Departamento propuesto" />
-                        <select id="p_depto" wire:model="partidaForm.departamento_id" class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                        <x-siger.select id="p_depto" wire:model="partidaForm.departamento_id" class="mt-1 block w-full">
                             <option value="">Sin asignar</option>
                             @foreach ($departamentos as $depto)
                                 <option value="{{ $depto->id }}">{{ $depto->siglas }} — {{ $depto->nombre }}</option>
                             @endforeach
-                        </select>
+                        </x-siger.select>
                         <x-input-error for="partidaForm.departamento_id" class="mt-1" />
                     </div>
                 </div>
 
                 <div>
                     <x-label for="p_concepto" value="Concepto *" />
-                    <textarea id="p_concepto" rows="2" wire:model="partidaForm.concepto" class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm"></textarea>
+                    <x-siger.textarea id="p_concepto" rows="2" wire:model="partidaForm.concepto" class="mt-1 block w-full"></x-siger.textarea>
                     <x-input-error for="partidaForm.concepto" class="mt-1" />
                 </div>
 
@@ -385,7 +369,7 @@
 
                 <div>
                     <x-label for="p_obs" value="Observaciones" />
-                    <textarea id="p_obs" rows="2" wire:model="partidaForm.observaciones" class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm"></textarea>
+                    <x-siger.textarea id="p_obs" rows="2" wire:model="partidaForm.observaciones" class="mt-1 block w-full"></x-siger.textarea>
                     <x-input-error for="partidaForm.observaciones" class="mt-1" />
                 </div>
             </form>
@@ -415,8 +399,8 @@
                 @if ($acuseOriginalId !== null)
                     <div>
                         <x-label for="motivo_sust" value="Motivo de sustitución *" />
-                        <textarea id="motivo_sust" rows="2" wire:model="motivoSustitucion"
-                                  class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm"></textarea>
+                        <x-siger.textarea id="motivo_sust" rows="2" wire:model="motivoSustitucion"
+                                  class="mt-1 block w-full"></x-siger.textarea>
                         <x-input-error for="motivoSustitucion" class="mt-1" />
                     </div>
                 @endif
@@ -457,13 +441,13 @@
 
                 <div>
                     <x-label for="ed_area" value="Área solicitante *" />
-                    <select id="ed_area" wire:model="expedienteForm.area_solicitante_id"
-                            class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                    <x-siger.select id="ed_area" wire:model="expedienteForm.area_solicitante_id"
+                            class="mt-1 block w-full">
                         <option value="">Selecciona un área...</option>
                         @foreach ($areasDisponibles as $area)
                             <option value="{{ $area->id }}">{{ $area->clave }} — {{ $area->nombre }}</option>
                         @endforeach
-                    </select>
+                    </x-siger.select>
                     <x-input-error for="expedienteForm.area_solicitante_id" class="mt-1" />
                 </div>
 
@@ -488,8 +472,8 @@
 
                 <div>
                     <x-label for="ed_descripcion" value="Descripción adicional" />
-                    <textarea id="ed_descripcion" rows="3" wire:model="expedienteForm.descripcion"
-                              class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm"></textarea>
+                    <x-siger.textarea id="ed_descripcion" rows="3" wire:model="expedienteForm.descripcion"
+                              class="mt-1 block w-full"></x-siger.textarea>
                     <x-input-error for="expedienteForm.descripcion" class="mt-1" />
                 </div>
             </form>

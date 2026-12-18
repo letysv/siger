@@ -11,6 +11,11 @@ class SolicitudMaterialPolicy
 {
     use ChecksHelpDeskAccess;
 
+    public function viewAny(User $user): bool
+    {
+        return $this->permits($user, 'solicitudes_materiales.ver');
+    }
+
     public function view(User $user, SolicitudMaterial $solicitud): bool
     {
         return $this->permits($user, 'solicitudes_materiales.ver')

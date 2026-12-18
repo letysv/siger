@@ -39,7 +39,13 @@ class HistorialSolicitudMaterial extends Model
             ->dontSubmitEmptyLogs();
     }
 
-    public function solicitud(): BelongsTo { return $this->belongsTo(SolicitudMaterial::class, 'solicitud_material_id'); }
+    public function solicitud(): BelongsTo
+    {
+        return $this->belongsTo(SolicitudMaterial::class, 'solicitud_material_id');
+    }
 
-    public function usuario(): BelongsTo { return $this->belongsTo(User::class, 'usuario_id'); }
+    public function usuario(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'usuario_id');
+    }
 }

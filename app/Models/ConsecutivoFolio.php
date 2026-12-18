@@ -24,5 +24,8 @@ class ConsecutivoFolio extends Model
             ->dontSubmitEmptyLogs();
     }
 
-    public function departamento(): BelongsTo { return $this->belongsTo(Departamento::class, 'departamento_id'); }
+    public function departamento(): BelongsTo
+    {
+        return $this->belongsTo(Departamento::class, 'departamento_id');
+    }
 }

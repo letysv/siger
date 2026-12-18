@@ -14,42 +14,14 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
     {{-- Indicadores rápidos --}}
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total de cuentas</p>
-            <p class="mt-1 text-2xl font-extrabold text-siger-900">{{ number_format($resumen['total']) }}</p>
-        </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Cuentas activas</p>
-            <p class="mt-1 text-2xl font-extrabold text-emerald-700">{{ number_format($resumen['activos']) }}</p>
-        </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Cuentas inactivas</p>
-            <p class="mt-1 text-2xl font-extrabold text-slate-600">{{ number_format($resumen['inactivos']) }}</p>
-        </div>
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Sin adscripción</p>
-            <p class="mt-1 text-2xl font-extrabold text-siger-700">{{ number_format($resumen['sin_departamento']) }}</p>
-        </div>
+        <x-siger.kpi-card label="Total de cuentas" :value="$resumen['total']" />
+        <x-siger.kpi-card label="Cuentas activas" :value="$resumen['activos']" color="emerald" />
+        <x-siger.kpi-card label="Cuentas inactivas" :value="$resumen['inactivos']" color="slate" />
+        <x-siger.kpi-card label="Sin adscripción" :value="$resumen['sin_departamento']" color="siger-accent" />
     </div>
 
     {{-- Mensajes de retroalimentación --}}
-    @if ($mensajeExito)
-        <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 flex items-center justify-between gap-3">
-            <span>{{ $mensajeExito }}</span>
-            <button type="button" wire:click="$set('mensajeExito', null)" class="text-emerald-600 hover:text-emerald-800 font-semibold text-xs">
-                Cerrar
-            </button>
-        </div>
-    @endif
-
-    @if ($mensajeError)
-        <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 flex items-center justify-between gap-3">
-            <span>{{ $mensajeError }}</span>
-            <button type="button" wire:click="$set('mensajeError', null)" class="text-red-600 hover:text-red-800 font-semibold text-xs">
-                Cerrar
-            </button>
-        </div>
-    @endif
+    <x-siger.mensajes :exito="$mensajeExito" :error="$mensajeError" />
 
     {{-- Listado y filtros --}}
     <div class="bg-white rounded-xl shadow-sm border border-slate-200">
@@ -60,29 +32,26 @@
                          placeholder="Buscar por nombre, usuario o correo..."
                          class="w-full text-sm" />
 
-                <select wire:model.live="departamentoFiltro"
-                        class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                <x-siger.select wire:model.live="departamentoFiltro">
                     <option value="">Todos los departamentos</option>
                     <option value="sin_departamento">Sin departamento (alcance general)</option>
                     @foreach ($departamentos as $depto)
                         <option value="{{ $depto->id }}">{{ $depto->siglas }} — {{ $depto->nombre }}</option>
                     @endforeach
-                </select>
+                </x-siger.select>
 
-                <select wire:model.live="rolFiltro"
-                        class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                <x-siger.select wire:model.live="rolFiltro">
                     <option value="">Todos los roles</option>
                     @foreach ($rolesDisponibles as $nombreRol)
                         <option value="{{ $nombreRol }}">{{ $nombreRol }}</option>
                     @endforeach
-                </select>
+                </x-siger.select>
 
-                <select wire:model.live="estadoFiltro"
-                        class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                <x-siger.select wire:model.live="estadoFiltro">
                     <option value="todos">Todos los estados</option>
                     <option value="activos">Solo activos</option>
                     <option value="inactivos">Solo inactivos</option>
-                </select>
+                </x-siger.select>
             </div>
 
             <div class="flex items-center justify-end">
@@ -189,11 +158,7 @@
             </table>
         </div>
 
-        @if ($usuarios->hasPages())
-            <div class="px-6 py-4 border-t border-slate-100">
-                {{ $usuarios->links() }}
-            </div>
-        @endif
+        <x-siger.paginacion :items="$usuarios" />
     </div>
 
     {{-- Modal de creación / edición de usuario --}}
@@ -226,12 +191,12 @@
 
                 <div>
                     <x-label for="usuario_departamento" value="Departamento de adscripción" />
-                    <select id="usuario_departamento" wire:model="form.departamento_id" class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                    <x-siger.select id="usuario_departamento" wire:model="form.departamento_id" class="mt-1 block w-full">
                         <option value="">Sin departamento (solo roles administrativos generales)</option>
                         @foreach ($departamentos as $depto)
                             <option value="{{ $depto->id }}">{{ $depto->siglas }} — {{ $depto->nombre }}{{ $depto->activo ? '' : ' (Inactivo)' }}</option>
                         @endforeach
-                    </select>
+                    </x-siger.select>
                     <x-input-error for="form.departamento_id" class="mt-1" />
                 </div>
 

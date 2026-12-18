@@ -15,7 +15,7 @@ class Departamento extends Model
 
     public const SIGLAS_DIRECCION = 'DRMSG';
 
-    public const SIGLAS_PROTEGIDAS = [ 'RM', 'SG', 'ADQ',  self::SIGLAS_DIRECCION,];
+    public const SIGLAS_PROTEGIDAS = ['RM', 'SG', 'ADQ',  self::SIGLAS_DIRECCION];
 
     protected $table = 'cat_departamentos';
 
@@ -47,11 +47,23 @@ class Departamento extends Model
         return strtoupper((string) $this->siglas) === self::SIGLAS_DIRECCION;
     }
 
-    public function usuarios(): HasMany { return $this->hasMany(User::class, 'departamento_id'); }
+    public function usuarios(): HasMany
+    {
+        return $this->hasMany(User::class, 'departamento_id');
+    }
 
-    public function operativos(): HasMany { return $this->hasMany(Operativo::class, 'departamento_id'); }
+    public function operativos(): HasMany
+    {
+        return $this->hasMany(Operativo::class, 'departamento_id');
+    }
 
-    public function partidas(): HasMany { return $this->hasMany(Partida::class, 'departamento_id'); }
+    public function partidas(): HasMany
+    {
+        return $this->hasMany(Partida::class, 'departamento_id');
+    }
 
-    public function folios(): HasMany { return $this->hasMany(ServicioFolio::class, 'departamento_id'); }
+    public function folios(): HasMany
+    {
+        return $this->hasMany(ServicioFolio::class, 'departamento_id');
+    }
 }

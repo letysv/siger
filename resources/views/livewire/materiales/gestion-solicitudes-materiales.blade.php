@@ -26,44 +26,15 @@
 
             {{-- Indicadores rápidos --}}
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Solicitudes visibles</p>
-                    <p class="mt-1 text-2xl font-extrabold text-siger-900">{{ number_format($resumen['total']) }}</p>
-                </div>
-                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Pendientes de Dirección</p>
-                    <p class="mt-1 text-2xl font-extrabold text-cyan-700">{{ number_format($resumen['enviadas']) }}</p>
-                </div>
-                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Borrador / Aclaración</p>
-                    <p class="mt-1 text-2xl font-extrabold text-amber-600">{{ number_format($resumen['borradores_aclaracion']) }}</p>
-                </div>
-                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Autorizadas</p>
-                    <p class="mt-1 text-2xl font-extrabold text-emerald-700">{{ number_format($resumen['autorizadas']) }}</p>
-                    <p class="text-[11px] text-slate-500 mt-0.5">
-                        {{ number_format($resumen['adq_concluidas']) }} entregadas ADQ · {{ number_format($resumen['rechazadas']) }} rechazadas
-                    </p>
-                </div>
+                <x-siger.kpi-card label="Solicitudes visibles" :value="$resumen['total']" />
+                <x-siger.kpi-card label="Pendientes de Dirección" :value="$resumen['enviadas']" color="cyan" />
+                <x-siger.kpi-card label="Borrador / Aclaración" :value="$resumen['borradores_aclaracion']" color="amber" />
+                <x-siger.kpi-card label="Autorizadas" :value="$resumen['autorizadas']" color="emerald">
+                    {{ number_format($resumen['adq_concluidas']) }} entregadas ADQ · {{ number_format($resumen['rechazadas']) }} rechazadas
+                </x-siger.kpi-card>
             </div>
 
-            @if ($mensajeExito)
-                <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 flex items-center justify-between gap-3">
-                    <span>{{ $mensajeExito }}</span>
-                    <button type="button" wire:click="$set('mensajeExito', null)" class="text-emerald-600 hover:text-emerald-800 font-semibold text-xs">
-                        Cerrar
-                    </button>
-                </div>
-            @endif
-
-            @if ($mensajeError)
-                <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 flex items-center justify-between gap-3">
-                    <span>{{ $mensajeError }}</span>
-                    <button type="button" wire:click="$set('mensajeError', null)" class="text-red-600 hover:text-red-800 font-semibold text-xs">
-                        Cerrar
-                    </button>
-                </div>
-            @endif
+            <x-siger.mensajes :exito="$mensajeExito" :error="$mensajeError" />
 
             {{-- Filtros y tabla --}}
             <div class="bg-white rounded-xl shadow-sm border border-slate-200">
@@ -73,8 +44,7 @@
                              placeholder="Descripción, justificación, folio u oficio..."
                              class="w-full text-sm lg:col-span-2" />
 
-                    <select wire:model.live="estadoFiltro"
-                            class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                    <x-siger.select wire:model.live="estadoFiltro">
                         <option value="">Todos los estados</option>
                         @if ($esJefe)
                             <option value="BORRADOR">Borrador</option>
@@ -83,16 +53,15 @@
                         <option value="INFORMACION_REQUERIDA">Información requerida</option>
                         <option value="AUTORIZADA">Autorizada</option>
                         <option value="RECHAZADA">Rechazada</option>
-                    </select>
+                    </x-siger.select>
 
                     @if ($esDireccion)
-                        <select wire:model.live="departamentoFiltro"
-                                class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                        <x-siger.select wire:model.live="departamentoFiltro">
                             <option value="">Todos los departamentos</option>
                             @foreach ($departamentos as $depto)
                                 <option value="{{ $depto->id }}">{{ $depto->siglas }} — {{ $depto->nombre }}</option>
                             @endforeach
-                        </select>
+                        </x-siger.select>
                     @endif
                 </div>
 
@@ -161,18 +130,10 @@
                                     </td>
 
                                     <td class="px-6 py-3.5 whitespace-nowrap">
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold {{ match ($sol->estado) {
-                                            'AUTORIZADA' => 'bg-emerald-100 text-emerald-800',
-                                            'RECHAZADA' => 'bg-red-100 text-red-800',
-                                            'INFORMACION_REQUERIDA' => 'bg-amber-100 text-amber-800',
-                                            'ENVIADA' => 'bg-cyan-100 text-cyan-800',
-                                            default => 'bg-slate-100 text-slate-700',
-                                        } }}">
-                                            {{ $etiquetaEstado }}
-                                        </span>
+                                        <x-siger.estado-badge :clave="$sol->estado" :etiqueta="$etiquetaEstado" />
                                         @if ($sol->fecha_envio)
                                             <div class="text-[11px] text-slate-400 mt-1">
-                                                Enviada: {{ $sol->fecha_envio->format('d/m/Y H:i') }}
+                                                Enviada: {{ \App\Support\Formato::fechaHora($sol->fecha_envio) }}
                                             </div>
                                         @endif
                                         @if ($sol->estado === 'ENVIADA' && $sol->partidaOriginal?->estado?->clave !== 'EN_ATENCION')
@@ -249,11 +210,7 @@
                     </table>
                 </div>
 
-                @if ($solicitudes->hasPages())
-                    <div class="px-6 py-4 border-t border-slate-100">
-                        {{ $solicitudes->links() }}
-                    </div>
-                @endif
+                <x-siger.paginacion :items="$solicitudes" />
             </div>
 
             {{-- Modal Crear / Editar solicitud (Jefe) --}}
@@ -267,15 +224,15 @@
                         @if ($solicitudEditandoId === null)
                             <div>
                                 <x-label for="partida_original_id" value="Partida en atención *" />
-                                <select id="partida_original_id" wire:model="partidaOriginalId"
-                                        class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                                <x-siger.select id="partida_original_id" wire:model="partidaOriginalId"
+                                        class="mt-1 block w-full">
                                     <option value="">Selecciona una partida En atención de tu departamento...</option>
                                     @foreach ($partidasElegibles as $p)
                                         <option value="{{ $p->id }}">
                                             Exp. #{{ $p->servicio_id }} · Partida #{{ $p->numero_partida }} ({{ $p->folio?->folio ?? 'Sin folio' }}) — {{ \Illuminate\Support\Str::limit($p->concepto, 65) }}
                                         </option>
                                     @endforeach
-                                </select>
+                                </x-siger.select>
                                 <x-input-error for="partidaOriginalId" class="mt-1" />
                                 @if ($partidasElegibles->isEmpty())
                                     <p class="text-xs text-amber-700 mt-1">
@@ -302,8 +259,8 @@
 
                         <div>
                             <x-label for="sol_descripcion" value="Descripción de materiales, insumos o recursos requeridos *" />
-                            <textarea id="sol_descripcion" rows="3" wire:model="form.descripcion"
-                                      class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm"></textarea>
+                            <x-siger.textarea id="sol_descripcion" rows="3" wire:model="form.descripcion"
+                                      class="mt-1 block w-full"></x-siger.textarea>
                             <x-input-error for="form.descripcion" class="mt-1" />
                         </div>
 
@@ -322,8 +279,8 @@
 
                         <div>
                             <x-label for="sol_justificacion" value="Justificación operativa *" />
-                            <textarea id="sol_justificacion" rows="3" wire:model="form.justificacion"
-                                      class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm"></textarea>
+                            <x-siger.textarea id="sol_justificacion" rows="3" wire:model="form.justificacion"
+                                      class="mt-1 block w-full"></x-siger.textarea>
                             <x-input-error for="form.justificacion" class="mt-1" />
                         </div>
                     </form>
@@ -363,8 +320,8 @@
 
                                 <div>
                                     <x-label for="respuesta_aclaracion" value="Respuesta de aclaración *" />
-                                    <textarea id="respuesta_aclaracion" rows="3" wire:model="respuestaAclaracion"
-                                              class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm"></textarea>
+                                    <x-siger.textarea id="respuesta_aclaracion" rows="3" wire:model="respuestaAclaracion"
+                                              class="mt-1 block w-full"></x-siger.textarea>
                                     <x-input-error for="respuestaAclaracion" class="mt-1" />
                                 </div>
                             @else
@@ -397,8 +354,8 @@
                         </p>
                         <div>
                             <x-label for="obs_direccion_info" value="Observaciones / información requerida *" />
-                            <textarea id="obs_direccion_info" rows="3" wire:model="observacionesDireccion"
-                                      class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm"></textarea>
+                            <x-siger.textarea id="obs_direccion_info" rows="3" wire:model="observacionesDireccion"
+                                      class="mt-1 block w-full"></x-siger.textarea>
                             <x-input-error for="observacionesDireccion" class="mt-1" />
                         </div>
                     </form>
@@ -425,8 +382,8 @@
                         </p>
                         <div>
                             <x-label for="motivo_rechazo" value="Motivo del rechazo *" />
-                            <textarea id="motivo_rechazo" rows="3" wire:model="motivoRechazo"
-                                      class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm"></textarea>
+                            <x-siger.textarea id="motivo_rechazo" rows="3" wire:model="motivoRechazo"
+                                      class="mt-1 block w-full"></x-siger.textarea>
                             <x-input-error for="motivoRechazo" class="mt-1" />
                         </div>
                     </form>
@@ -454,22 +411,22 @@
 
                         <div>
                             <x-label for="aut_concepto" value="Concepto de la nueva partida para Adquisiciones *" />
-                            <textarea id="aut_concepto" rows="3" wire:model="autorizacionForm.concepto"
-                                      class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm"></textarea>
+                            <x-siger.textarea id="aut_concepto" rows="3" wire:model="autorizacionForm.concepto"
+                                      class="mt-1 block w-full"></x-siger.textarea>
                             <x-input-error for="autorizacionForm.concepto" class="mt-1" />
                         </div>
 
                         <div>
                             <x-label for="aut_tipo" value="Tipo de servicio *" />
-                            <select id="aut_tipo" wire:model.live="autorizacionForm.tipo_servicio_id"
-                                    class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                            <x-siger.select id="aut_tipo" wire:model.live="autorizacionForm.tipo_servicio_id"
+                                    class="mt-1 block w-full">
                                 <option value="">Selecciona el tipo de servicio...</option>
                                 @foreach ($tiposServicioActivos as $tipo)
                                     <option value="{{ $tipo->id }}">
                                         {{ $tipo->descripcion }} @if ($tipo->requiere_cantidad) (requiere cantidad) @endif
                                     </option>
                                 @endforeach
-                            </select>
+                            </x-siger.select>
                             <x-input-error for="autorizacionForm.tipo_servicio_id" class="mt-1" />
                         </div>
 
@@ -488,8 +445,8 @@
 
                         <div>
                             <x-label for="aut_obs" value="Observaciones de Dirección (opcional)" />
-                            <textarea id="aut_obs" rows="2" wire:model="autorizacionForm.observaciones_direccion"
-                                      class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm"></textarea>
+                            <x-siger.textarea id="aut_obs" rows="2" wire:model="autorizacionForm.observaciones_direccion"
+                                      class="mt-1 block w-full"></x-siger.textarea>
                             <x-input-error for="autorizacionForm.observaciones_direccion" class="mt-1" />
                         </div>
                     </form>
@@ -535,7 +492,7 @@
                                     <div class="text-xs text-slate-500">Solicitó: {{ $solicitudModal->solicitante?->name }}</div>
                                     @if ($solicitudModal->resolutor)
                                         <div class="text-xs text-slate-500">
-                                            Resolvió: {{ $solicitudModal->resolutor->name }} ({{ $solicitudModal->fecha_resolucion?->format('d/m/Y H:i') }})
+                                            Resolvió: {{ $solicitudModal->resolutor->name }} ({{ \App\Support\Formato::fechaHora($solicitudModal->fecha_resolucion) }})
                                         </div>
                                     @endif
                                 </div>
@@ -578,7 +535,7 @@
                                     </div>
                                     <div class="text-slate-700">
                                         Conclusión / Entrega:
-                                        <strong>{{ $adq->fecha_conclusion ? $adq->fecha_conclusion->format('d/m/Y H:i') : 'En trámite' }}</strong>
+                                        <strong>{{ \App\Support\Formato::fechaHora($adq->fecha_conclusion, 'En trámite') }}</strong>
                                         @if ($adq->nombre_quien_recibe_material)
                                             · Recibió: <strong>{{ $adq->nombre_quien_recibe_material }}</strong>
                                         @endif
@@ -609,7 +566,7 @@
                                                             ({{ $mov->estado_nuevo }})
                                                         @endif
                                                     </span>
-                                                    <span class="text-slate-400">{{ $mov->fecha?->format('d/m/Y H:i') }}</span>
+                                                    <span class="text-slate-400">{{ \App\Support\Formato::fechaHora($mov->fecha) }}</span>
                                                 </div>
                                                 <div class="text-slate-500">Usuario: {{ $mov->usuario?->name }}</div>
                                                 @if ($mov->observaciones)

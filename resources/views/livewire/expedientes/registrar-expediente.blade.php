@@ -66,13 +66,13 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
                 <x-label for="area_solicitante_id" value="Área solicitante *" />
-                <select id="area_solicitante_id" wire:model.live="form.area_solicitante_id"
-                        class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                <x-siger.select id="area_solicitante_id" wire:model.live="form.area_solicitante_id"
+                        class="mt-1 block w-full">
                     <option value="">Selecciona un área...</option>
                     @foreach ($areas as $area)
                         <option value="{{ $area->id }}">{{ $area->clave }} — {{ $area->nombre }}</option>
                     @endforeach
-                </select>
+                </x-siger.select>
                 <x-input-error for="form.area_solicitante_id" class="mt-1" />
             </div>
 
@@ -106,8 +106,8 @@
 
         <div>
             <x-label for="descripcion" value="Descripción adicional del oficio" />
-            <textarea id="descripcion" rows="3" wire:model="form.descripcion"
-                      class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm"></textarea>
+            <x-siger.textarea id="descripcion" rows="3" wire:model="form.descripcion"
+                      class="mt-1 block w-full"></x-siger.textarea>
             <x-input-error for="form.descripcion" class="mt-1" />
         </div>
     </div>
@@ -122,35 +122,35 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
                 <x-label for="tipo_servicio_id" value="Tipo de servicio" />
-                <select id="tipo_servicio_id" wire:model.live="form.tipo_servicio_id"
-                        class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                <x-siger.select id="tipo_servicio_id" wire:model.live="form.tipo_servicio_id"
+                        class="mt-1 block w-full">
                     <option value="">Por definir</option>
                     @foreach ($tiposServicio as $tipo)
                         <option value="{{ $tipo->id }}">{{ $tipo->descripcion }}</option>
                     @endforeach
-                </select>
+                </x-siger.select>
                 <x-input-error for="form.tipo_servicio_id" class="mt-1" />
             </div>
 
             <div>
                 <x-label for="departamento_id" :value="$form['es_via_rapida'] ? 'Departamento propuesto *' : 'Departamento propuesto (opcional)'" />
-                <select id="departamento_id"
+                <x-siger.select id="departamento_id"
                         wire:model="form.departamento_id"
-                        @disabled($form['es_via_rapida'] && ! $esGeneral && $departamentoUsuarioId !== null)
-                        class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm disabled:bg-slate-100">
+                        :disabled="$form['es_via_rapida'] && ! $esGeneral && $departamentoUsuarioId !== null"
+                        class="mt-1 block w-full">
                     <option value="">Sin departamento asignado aún</option>
                     @foreach ($departamentos as $depto)
                         <option value="{{ $depto->id }}">{{ $depto->siglas }} — {{ $depto->nombre }}</option>
                     @endforeach
-                </select>
+                </x-siger.select>
                 <x-input-error for="form.departamento_id" class="mt-1" />
             </div>
         </div>
 
         <div>
             <x-label for="concepto" value="Concepto específico de la partida (si se omite, usará el asunto)" />
-            <textarea id="concepto" rows="2" wire:model="form.concepto"
-                      class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm"></textarea>
+            <x-siger.textarea id="concepto" rows="2" wire:model="form.concepto"
+                      class="mt-1 block w-full"></x-siger.textarea>
             <x-input-error for="form.concepto" class="mt-1" />
         </div>
 
@@ -170,8 +170,8 @@
 
         <div>
             <x-label for="observaciones" value="Observaciones de la partida" />
-            <textarea id="observaciones" rows="2" wire:model="form.observaciones"
-                      class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm"></textarea>
+            <x-siger.textarea id="observaciones" rows="2" wire:model="form.observaciones"
+                      class="mt-1 block w-full"></x-siger.textarea>
             <x-input-error for="form.observaciones" class="mt-1" />
         </div>
     </div>

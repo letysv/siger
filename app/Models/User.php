@@ -5,6 +5,8 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -22,10 +24,10 @@ class User extends Authenticatable
     use HasFactory;
 
     use HasProfilePhoto;
+    use HasRoles;
     use LogsActivity;
     use Notifiable;
     use TwoFactorAuthenticatable;
-    use HasRoles;
 
     /**
      * The attributes that are mass assignable.
@@ -95,9 +97,9 @@ class User extends Authenticatable
             ->dontSubmitEmptyLogs();
     }
 
-    public function departamento(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    public function departamento(): BelongsTo
     {
-        return $this->belongsTo(\App\Models\Departamento::class, 'departamento_id');
+        return $this->belongsTo(Departamento::class, 'departamento_id');
     }
 
     public function esRecepcionCentral(): bool
@@ -109,8 +111,8 @@ class User extends Authenticatable
             );
     }
 
-    public function operativo(): \Illuminate\Database\Eloquent\Relations\HasOne
+    public function operativo(): HasOne
     {
-        return $this->hasOne(\App\Models\Operativo::class, 'user_id');
+        return $this->hasOne(Operativo::class, 'user_id');
     }
 }

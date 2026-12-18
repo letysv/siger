@@ -34,5 +34,8 @@ class TipoServicio extends Model
             ->dontSubmitEmptyLogs();
     }
 
-    public function partidas(): HasMany { return $this->hasMany(Partida::class, 'tipo_servicio_id'); }
+    public function partidas(): HasMany
+    {
+        return $this->hasMany(Partida::class, 'tipo_servicio_id');
+    }
 }

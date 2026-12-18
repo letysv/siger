@@ -33,7 +33,7 @@ class ListadoExpedientes extends Component
 
     public function mount(): void
     {
-        $this->autorizarListado();
+        Gate::authorize('viewAny', Servicio::class);
     }
 
     public function updatedBuscar(): void
@@ -63,7 +63,9 @@ class ListadoExpedientes extends Component
 
     public function render(ExpedienteService $expedienteService): View
     {
-        $usuario = $this->autorizarListado();
+        Gate::authorize('viewAny', Servicio::class);
+        /** @var User $usuario */
+        $usuario = Auth::user();
         $busqueda = trim($this->buscar);
 
         $expedientesQuery = $expedienteService->queryVisiblesPara($usuario)
@@ -84,7 +86,7 @@ class ListadoExpedientes extends Component
             ->when($this->viaRapidaFiltro === '0', fn (Builder $q) => $q->where('es_via_rapida', false))
             ->orderByDesc('fecha_recepcion')
             ->orderByDesc('id');
-        $expedientes = WindowedPaginator::paginate($expedientesQuery, 12);
+        $expedientes = WindowedPaginator::paginate($expedientesQuery, (int) config('siger.paginacion.por_pagina', 12));
 
         $ejercicios = $expedienteService->queryVisiblesPara($usuario)
             ->select('ejercicio')
@@ -99,17 +101,5 @@ class ListadoExpedientes extends Component
             'areas' => Area::orderBy('nombre')->get(),
             'puedeCrear' => Gate::allows('create', Servicio::class),
         ]);
-    }
-
-    private function autorizarListado(): User
-    {
-        /** @var User|null $usuario */
-        $usuario = Auth::user();
-        abort_unless(
-            $usuario !== null && $usuario->activo && $usuario->checkPermissionTo('servicios.ver', 'web'),
-            403
-        );
-
-        return $usuario;
     }
 }

@@ -21,29 +21,26 @@
                                  placeholder="Buscar por descripción o usuario..."
                                  class="w-full text-sm" />
 
-                        <select wire:model.live="moduloFiltro"
-                                class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                        <x-siger.select wire:model.live="moduloFiltro">
                             <option value="">Todos los módulos</option>
                             @foreach ($modulos as $clave => $etiqueta)
                                 <option value="{{ $clave }}">{{ $etiqueta }}</option>
                             @endforeach
-                        </select>
+                        </x-siger.select>
 
-                        <select wire:model.live="eventoFiltro"
-                                class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                        <x-siger.select wire:model.live="eventoFiltro">
                             <option value="">Todos los eventos</option>
                             @foreach ($eventos as $clave => $etiqueta)
                                 <option value="{{ $clave }}">{{ $etiqueta }}</option>
                             @endforeach
-                        </select>
+                        </x-siger.select>
 
-                        <select wire:model.live="usuarioFiltro"
-                                class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                        <x-siger.select wire:model.live="usuarioFiltro">
                             <option value="">Todos los usuarios</option>
                             @foreach ($usuarios as $u)
                                 <option value="{{ $u->id }}">{{ $u->name }}{{ $u->username ? " ({$u->username})" : '' }}</option>
                             @endforeach
-                        </select>
+                        </x-siger.select>
                     </div>
 
                     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
@@ -89,7 +86,7 @@
                             @forelse ($registros as $registro)
                                 <tr class="hover:bg-slate-50/70">
                                     <td class="px-4 py-3 whitespace-nowrap text-xs text-slate-600">
-                                        {{ $registro->created_at?->format('d/m/Y H:i:s') ?? '—' }}
+                                        {{ \App\Support\Formato::fechaHoraAuditoria($registro->created_at) }}
                                     </td>
                                     <td class="px-4 py-3 whitespace-nowrap">
                                         @if ($registro->causer)
@@ -137,11 +134,7 @@
                     </table>
                 </div>
 
-                @if ($registros->hasPages())
-                    <div class="px-4 py-3 border-t border-slate-100">
-                        {{ $registros->links() }}
-                    </div>
-                @endif
+                <x-siger.paginacion :items="$registros" />
             </div>
         </div>
     </div>
@@ -161,7 +154,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 rounded-lg p-3 border border-slate-200">
                         <div>
                             <span class="text-xs font-semibold text-slate-500 uppercase">Fecha y hora</span>
-                            <p class="text-slate-800">{{ $registroModal->created_at?->format('d/m/Y H:i:s') ?? '—' }}</p>
+                            <p class="text-slate-800">{{ \App\Support\Formato::fechaHoraAuditoria($registroModal->created_at) }}</p>
                         </div>
                         <div>
                             <span class="text-xs font-semibold text-slate-500 uppercase">Responsable</span>

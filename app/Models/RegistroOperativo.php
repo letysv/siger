@@ -45,7 +45,13 @@ class RegistroOperativo extends Model
             ->dontSubmitEmptyLogs();
     }
 
-    public function partida(): BelongsTo { return $this->belongsTo(Partida::class, 'partida_id'); }
+    public function partida(): BelongsTo
+    {
+        return $this->belongsTo(Partida::class, 'partida_id');
+    }
 
-    public function usuario(): BelongsTo { return $this->belongsTo(User::class, 'usuario_id'); }
+    public function usuario(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'usuario_id');
+    }
 }
