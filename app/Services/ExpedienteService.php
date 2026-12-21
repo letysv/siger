@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Area;
 use App\Models\Departamento;
+use App\Models\Dependencia;
 use App\Models\Estado;
 use App\Models\Partida;
 use App\Models\Servicio;
@@ -134,10 +135,12 @@ class ExpedienteService
                     'fecha_recepcion' => $fechaRecepcion,
                     'ejercicio' => $ejercicio,
                     'area_solicitante_id' => $validados['area_solicitante_id'],
+                    'dependencia_id' => $validados['dependencia_id'],
                     'nombre_solicitante' => $validados['nombre_solicitante'],
                     'dirigido_a' => $validados['dirigido_a'],
                     'asunto' => $validados['asunto'],
                     'descripcion' => $validados['descripcion'],
+                    'lugar_entrega' => $validados['lugar_entrega'],
                     'es_via_rapida' => $validados['es_via_rapida'],
                     'estado_id' => $estadoRegistrado->id,
                     'usuario_id' => $usuario->id,
@@ -156,6 +159,7 @@ class ExpedienteService
                         'unidad_medida' => $datosPartida['unidad_medida'],
                         'departamento_id' => $datosPartida['departamento_id'],
                         'observaciones' => $datosPartida['observaciones'],
+                        'lugar_entrega' => $datosPartida['lugar_entrega'] ?? $validados['lugar_entrega'],
                         'estado_id' => $estadoRegistrado->id,
                     ]);
                 }
@@ -169,7 +173,7 @@ class ExpedienteService
                     $this->crearAcuseConNomenclatura($servicio, $acuse, null, null, null, $rutasGuardadas, $usuario);
                 }
 
-                return $servicio->load(['areaSolicitante', 'estado', 'partidas.departamento', 'partidas.tipoServicio', 'archivos', 'acuses']);
+                return $servicio->load(['areaSolicitante', 'dependencia', 'estado', 'partidas.departamento', 'partidas.tipoServicio', 'archivos', 'acuses']);
             });
         } catch (Throwable $exception) {
             foreach ($rutasGuardadas as $ruta) {
@@ -192,10 +196,12 @@ class ExpedienteService
             'fecha_oficio' => $this->textoOpcional($datos['fecha_oficio'] ?? null),
             'fecha_recepcion' => trim((string) ($datos['fecha_recepcion'] ?? '')),
             'area_solicitante_id' => $this->enteroOpcional($datos['area_solicitante_id'] ?? null),
+            'dependencia_id' => $this->enteroOpcional($datos['dependencia_id'] ?? null),
             'nombre_solicitante' => trim((string) ($datos['nombre_solicitante'] ?? '')),
             'dirigido_a' => trim((string) ($datos['dirigido_a'] ?? '')),
             'asunto' => trim((string) ($datos['asunto'] ?? '')),
             'descripcion' => $this->textoOpcional($datos['descripcion'] ?? null),
+            'lugar_entrega' => $this->textoOpcional($datos['lugar_entrega'] ?? null),
         ];
 
         $validados = Validator::make($normalizados, [
@@ -203,10 +209,12 @@ class ExpedienteService
             'fecha_oficio' => ['nullable', 'date'],
             'fecha_recepcion' => ['required', 'date'],
             'area_solicitante_id' => ['required', 'integer', 'exists:cat_areas,id'],
+            'dependencia_id' => ['nullable', 'integer', 'exists:cat_dependencias,id'],
             'nombre_solicitante' => ['required', 'string', 'max:255'],
             'dirigido_a' => ['required', 'string', 'max:255'],
             'asunto' => ['required', 'string', 'max:500'],
             'descripcion' => ['nullable', 'string', 'max:5000'],
+            'lugar_entrega' => ['nullable', 'string', 'max:255'],
         ])->validate();
 
         $cambioArea = (int) $servicio->area_solicitante_id !== (int) $validados['area_solicitante_id'];
@@ -218,6 +226,12 @@ class ExpedienteService
                 ]);
             }
         }
+
+        $this->validarDependenciaParaArea(
+            $validados['area_solicitante_id'],
+            $validados['dependencia_id'],
+            (int) ($servicio->dependencia_id ?? 0) !== (int) ($validados['dependencia_id'] ?? 0)
+        );
 
         return DB::transaction(function () use ($servicio, $validados, $usuario): Servicio {
             $bloqueado = Servicio::whereKey($servicio->getKey())->lockForUpdate()->firstOrFail();
@@ -231,13 +245,15 @@ class ExpedienteService
                 'fecha_recepcion' => $fechaRecepcion,
                 'ejercicio' => (int) $fechaRecepcion->year,
                 'area_solicitante_id' => $validados['area_solicitante_id'],
+                'dependencia_id' => $validados['dependencia_id'],
                 'nombre_solicitante' => $validados['nombre_solicitante'],
                 'dirigido_a' => $validados['dirigido_a'],
                 'asunto' => $validados['asunto'],
                 'descripcion' => $validados['descripcion'],
+                'lugar_entrega' => $validados['lugar_entrega'],
             ]);
 
-            return $bloqueado->fresh(['areaSolicitante', 'estado', 'usuario']);
+            return $bloqueado->fresh(['areaSolicitante', 'dependencia', 'estado', 'usuario']);
         });
     }
 
@@ -266,6 +282,7 @@ class ExpedienteService
                 'unidad_medida' => $validados['unidad_medida'],
                 'departamento_id' => $validados['departamento_id'],
                 'observaciones' => $validados['observaciones'],
+                'lugar_entrega' => $validados['lugar_entrega'] ?? $expedienteBloqueado->lugar_entrega,
                 'estado_id' => $estadoRegistrado->id,
             ]);
 
@@ -306,6 +323,7 @@ class ExpedienteService
                 'unidad_medida' => $validados['unidad_medida'],
                 'departamento_id' => $validados['departamento_id'],
                 'observaciones' => $validados['observaciones'],
+                'lugar_entrega' => $validados['lugar_entrega'],
             ]);
 
             return $partidaBloqueada->fresh(['tipoServicio', 'departamento', 'estado']);
@@ -503,6 +521,7 @@ class ExpedienteService
             'unidad_medida' => $this->textoOpcional($datos['unidad_medida'] ?? null),
             'departamento_id' => $this->enteroOpcional($datos['departamento_id'] ?? null),
             'observaciones' => $this->textoOpcional($datos['observaciones'] ?? null),
+            'lugar_entrega' => $this->textoOpcional($datos['lugar_entrega'] ?? null),
         ];
 
         $validados = Validator::make($normalizados, [
@@ -512,6 +531,7 @@ class ExpedienteService
             'unidad_medida' => ['nullable', 'string', 'max:100'],
             'departamento_id' => ['required', 'integer', 'exists:cat_departamentos,id'],
             'observaciones' => ['nullable', 'string', 'max:2000'],
+            'lugar_entrega' => ['nullable', 'string', 'max:255'],
         ])->validate();
 
         $this->validarTipoServicioYCantidad(
@@ -541,10 +561,12 @@ class ExpedienteService
             'fecha_oficio' => $this->textoOpcional($datos['fecha_oficio'] ?? null),
             'fecha_recepcion' => trim((string) ($datos['fecha_recepcion'] ?? '')),
             'area_solicitante_id' => $this->enteroOpcional($datos['area_solicitante_id'] ?? null),
+            'dependencia_id' => $this->enteroOpcional($datos['dependencia_id'] ?? null),
             'nombre_solicitante' => trim((string) ($datos['nombre_solicitante'] ?? '')),
             'dirigido_a' => trim((string) ($datos['dirigido_a'] ?? '')),
             'asunto' => trim((string) ($datos['asunto'] ?? '')),
             'descripcion' => $this->textoOpcional($datos['descripcion'] ?? null),
+            'lugar_entrega' => $this->textoOpcional($datos['lugar_entrega'] ?? null),
             'es_via_rapida' => (bool) ($datos['es_via_rapida'] ?? false),
             'tipo_servicio_id' => $this->enteroOpcional(($datos['tipo_servicio_id'] ?? '') !== ''
                 ? $datos['tipo_servicio_id']
@@ -564,6 +586,9 @@ class ExpedienteService
             'observaciones' => $this->textoOpcional(($datos['observaciones'] ?? '') !== ''
                 ? $datos['observaciones']
                 : ($primeraPartida['observaciones'] ?? null)),
+            'lugar_entrega' => $this->textoOpcional(($datos['lugar_entrega'] ?? '') !== ''
+                ? $datos['lugar_entrega']
+                : ($primeraPartida['lugar_entrega'] ?? null)),
             'partidas' => array_values($partidas),
         ];
     }
@@ -578,10 +603,12 @@ class ExpedienteService
             'fecha_oficio' => ['nullable', 'date'],
             'fecha_recepcion' => ['required', 'date'],
             'area_solicitante_id' => ['required', 'integer', 'exists:cat_areas,id'],
+            'dependencia_id' => ['nullable', 'integer', 'exists:cat_dependencias,id'],
             'nombre_solicitante' => ['required', 'string', 'max:255'],
             'dirigido_a' => ['required', 'string', 'max:255'],
             'asunto' => ['required', 'string', 'max:500'],
             'descripcion' => ['nullable', 'string', 'max:5000'],
+            'lugar_entrega' => ['nullable', 'string', 'max:255'],
             'es_via_rapida' => ['required', 'boolean'],
             'partidas' => ['required', 'array', 'min:1', 'max:50'],
             'partidas.*' => ['required', 'array'],
@@ -599,6 +626,8 @@ class ExpedienteService
                 'area_solicitante_id' => 'El área solicitante seleccionada está inactiva.',
             ]);
         }
+
+        $this->validarDependenciaParaArea($validados['area_solicitante_id'], $validados['dependencia_id']);
 
         $this->validarTipoServicioYCantidad(
             $validados['tipo_servicio_id'],
@@ -705,12 +734,26 @@ class ExpedienteService
                     'cantidad_solicitada' => 'Este tipo de servicio requiere capturar una cantidad solicitada mayor a cero.',
                 ]);
             }
+        }
+    }
 
-            if ($unidadMedida === null || trim($unidadMedida) === '') {
-                throw ValidationException::withMessages([
-                    'unidad_medida' => 'Este tipo de servicio requiere capturar la unidad de medida.',
-                ]);
-            }
+    private function validarDependenciaParaArea(int $areaId, ?int $dependenciaId, bool $verificarActiva = true): void
+    {
+        if ($dependenciaId === null) {
+            return;
+        }
+
+        $dependencia = Dependencia::findOrFail($dependenciaId);
+        if ((int) $dependencia->area_id !== $areaId) {
+            throw ValidationException::withMessages([
+                'dependencia_id' => 'La dependencia seleccionada no pertenece al área solicitante.',
+            ]);
+        }
+
+        if ($verificarActiva && ! $dependencia->activo) {
+            throw ValidationException::withMessages([
+                'dependencia_id' => 'La dependencia seleccionada está inactiva.',
+            ]);
         }
     }
 

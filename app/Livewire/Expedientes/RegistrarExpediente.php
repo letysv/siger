@@ -4,6 +4,7 @@ namespace App\Livewire\Expedientes;
 
 use App\Models\Area;
 use App\Models\Departamento;
+use App\Models\Dependencia;
 use App\Models\Servicio;
 use App\Models\TipoServicio;
 use App\Models\User;
@@ -28,10 +29,12 @@ class RegistrarExpediente extends Component
         'fecha_oficio' => '',
         'fecha_recepcion' => '',
         'area_solicitante_id' => '',
+        'dependencia_id' => '',
         'nombre_solicitante' => '',
         'dirigido_a' => '',
         'asunto' => '',
         'descripcion' => '',
+        'lugar_entrega' => '',
         'es_via_rapida' => false,
         'tipo_servicio_id' => '',
         'concepto' => '',
@@ -50,6 +53,7 @@ class RegistrarExpediente extends Component
             'unidad_medida' => '',
             'departamento_id' => '',
             'observaciones' => '',
+            'lugar_entrega' => '',
         ],
     ];
 
@@ -64,6 +68,11 @@ class RegistrarExpediente extends Component
 
         $this->form['fecha_oficio'] = now()->toDateString();
         $this->form['fecha_recepcion'] = now()->format('Y-m-d\TH:i');
+    }
+
+    public function updatedFormAreaSolicitanteId(): void
+    {
+        $this->form['dependencia_id'] = '';
     }
 
     public function updatedFormEsViaRapida(bool $valor): void
@@ -189,8 +198,13 @@ class RegistrarExpediente extends Component
             ? $tiposServicio->firstWhere('id', (int) $this->form['tipo_servicio_id'])
             : null;
 
+        $dependencias = $areaId !== null
+            ? Dependencia::where('area_id', $areaId)->where('activo', true)->orderBy('nombre')->get()
+            : collect();
+
         return view('livewire.expedientes.registrar-expediente', [
             'areas' => Area::where('activo', true)->orderBy('nombre')->get(),
+            'dependencias' => $dependencias,
             'departamentos' => Departamento::where('activo', true)
                 ->where('siglas', '!=', Departamento::SIGLAS_DIRECCION)
                 ->orderBy('nombre')
@@ -215,6 +229,7 @@ class RegistrarExpediente extends Component
             'unidad_medida' => '',
             'departamento_id' => '',
             'observaciones' => '',
+            'lugar_entrega' => '',
         ];
     }
 

@@ -320,6 +320,7 @@ class ExpedientesTest extends TestCase
             ->set('form.dirigido_a', 'Dirección')
             ->set('form.asunto', 'Suministro de hojas')
             ->set('form.tipo_servicio_id', (string) $tipoConCantidad->id)
+            ->set('form.departamento_id', (string) $deptoRm->id)
             ->call('guardar')
             ->assertHasErrors(['form.cantidad_solicitada']);
 

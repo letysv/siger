@@ -38,6 +38,7 @@
                 @php
                     $pestanas = [
                         'areas' => 'Áreas solicitantes',
+                        'dependencias' => 'Dependencias',
                         'departamentos' => 'Departamentos',
                         'tipos_servicio' => 'Tipos de servicio',
                         'operativos' => 'Personal operativo',
@@ -74,6 +75,16 @@
                     <option value="inactivos">Solo inactivos</option>
                 </select>
 
+                @if ($tab === 'dependencias')
+                    <select wire:model.live="areaFiltro"
+                            class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                        <option value="">Todas las áreas</option>
+                        @foreach ($areasCatalogo as $areaCat)
+                            <option value="{{ $areaCat->id }}">{{ $areaCat->clave }} — {{ $areaCat->nombre }}</option>
+                        @endforeach
+                    </select>
+                @endif
+
                 @if ($tab === 'operativos')
                     <select wire:model.live="departamentoFiltro"
                             class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
@@ -95,6 +106,7 @@
                     <span>
                         @switch($tab)
                             @case('areas') Nueva área @break
+                            @case('dependencias') Nueva dependencia @break
                             @case('departamentos') Nuevo departamento @break
                             @case('tipos_servicio') Nuevo tipo de servicio @break
                             @case('operativos') Nuevo operativo @break
@@ -145,6 +157,50 @@
                             <tr>
                                 <td colspan="7" class="px-6 py-8 text-center text-slate-500">
                                     No se encontraron áreas con los criterios seleccionados.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            @elseif ($tab === 'dependencias')
+                <table class="min-w-full divide-y divide-slate-200 text-sm">
+                    <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+                        <tr>
+                            <th class="px-6 py-3">Clave</th>
+                            <th class="px-6 py-3">Dependencia</th>
+                            <th class="px-6 py-3">Área padre</th>
+                            <th class="px-6 py-3">Titular</th>
+                            <th class="px-6 py-3">Expedientes</th>
+                            <th class="px-6 py-3">Estado</th>
+                            <th class="px-6 py-3 text-right">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 bg-white">
+                        @forelse ($registros as $dep)
+                            <tr wire:key="dep-{{ $dep->id }}" class="hover:bg-slate-50/70">
+                                <td class="px-6 py-3.5 font-mono text-xs font-semibold text-siger-800">{{ $dep->clave }}</td>
+                                <td class="px-6 py-3.5 font-medium text-slate-800">{{ $dep->nombre }}</td>
+                                <td class="px-6 py-3.5 text-slate-600">{{ $dep->area?->clave }} — {{ $dep->area?->nombre }}</td>
+                                <td class="px-6 py-3.5 text-slate-600">{{ $dep->titular ?: '—' }}</td>
+                                <td class="px-6 py-3.5 text-slate-600">{{ $dep->servicios_count }}</td>
+                                <td class="px-6 py-3.5">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $dep->activo ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600' }}">
+                                        {{ $dep->activo ? 'Activo' : 'Inactivo' }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-3.5 text-right whitespace-nowrap space-x-2">
+                                    <button type="button" wire:click="abrirEditar({{ $dep->id }})" class="text-xs font-semibold text-siger-700 hover:text-siger-900">
+                                        Editar
+                                    </button>
+                                    <button type="button" wire:click="alternarEstado({{ $dep->id }})" class="text-xs font-semibold {{ $dep->activo ? 'text-amber-700 hover:text-amber-900' : 'text-emerald-700 hover:text-emerald-900' }}">
+                                        {{ $dep->activo ? 'Desactivar' : 'Activar' }}
+                                    </button>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="7" class="px-6 py-8 text-center text-slate-500">
+                                    No se encontraron dependencias con los criterios seleccionados.
                                 </td>
                             </tr>
                         @endforelse
@@ -313,6 +369,7 @@
             —
             @switch($tab)
                 @case('areas') Área solicitante @break
+                @case('dependencias') Dependencia @break
                 @case('departamentos') Departamento @break
                 @case('tipos_servicio') Tipo de servicio @break
                 @case('operativos') Personal operativo @break
@@ -352,6 +409,36 @@
                         <x-label for="area_titular" value="Titular" />
                         <x-input id="area_titular" type="text" class="mt-1 block w-full" wire:model="form.titular" maxlength="255" />
                         <x-input-error for="form.titular" class="mt-1" />
+                    </div>
+                @elseif ($tab === 'dependencias')
+                    <div>
+                        <x-label for="dep_area" value="Área solicitante *" />
+                        <select id="dep_area" wire:model="form.area_id" class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                            <option value="">Selecciona un área...</option>
+                            @foreach ($areasCatalogo as $areaCat)
+                                <option value="{{ $areaCat->id }}">{{ $areaCat->clave }} — {{ $areaCat->nombre }}{{ $areaCat->activo ? '' : ' (Inactiva)' }}</option>
+                            @endforeach
+                        </select>
+                        <x-input-error for="form.area_id" class="mt-1" />
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <x-label for="dep_clave" value="Clave *" />
+                            <x-input id="dep_clave" type="text" class="mt-1 block w-full uppercase" wire:model="form.clave" maxlength="50" />
+                            <x-input-error for="form.clave" class="mt-1" />
+                        </div>
+                        <div>
+                            <x-label for="dep_titular" value="Titular" />
+                            <x-input id="dep_titular" type="text" class="mt-1 block w-full" wire:model="form.titular" maxlength="255" />
+                            <x-input-error for="form.titular" class="mt-1" />
+                        </div>
+                    </div>
+
+                    <div>
+                        <x-label for="dep_nombre" value="Nombre de la dependencia *" />
+                        <x-input id="dep_nombre" type="text" class="mt-1 block w-full" wire:model="form.nombre" maxlength="255" />
+                        <x-input-error for="form.nombre" class="mt-1" />
                     </div>
                 @elseif ($tab === 'departamentos')
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">

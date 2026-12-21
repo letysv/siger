@@ -33,5 +33,7 @@ class Area extends Model
             ->dontSubmitEmptyLogs();
     }
 
+    public function dependencias(): HasMany { return $this->hasMany(Dependencia::class, 'area_id'); }
+
     public function servicios(): HasMany { return $this->hasMany(Servicio::class, 'area_solicitante_id'); }
 }

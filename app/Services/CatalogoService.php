@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Area;
 use App\Models\Departamento;
+use App\Models\Dependencia;
 use App\Models\Operativo;
 use App\Models\TipoServicio;
 use App\Models\User;
@@ -45,6 +46,50 @@ class CatalogoService
 
         return DB::transaction(function () use ($area, $validados): Area {
             $registro = $area ?? new Area;
+            $registro->fill($validados);
+            $registro->save();
+
+            return $registro;
+        });
+    }
+
+    public function guardarDependencia(array $datos, ?Dependencia $dependencia = null): Dependencia
+    {
+        $normalizados = [
+            'area_id' => $datos['area_id'] ? (int) $datos['area_id'] : null,
+            'clave' => Str::upper(trim((string) ($datos['clave'] ?? ''))),
+            'nombre' => trim((string) ($datos['nombre'] ?? '')),
+            'titular' => $this->textoOpcional($datos['titular'] ?? null),
+            'activo' => (bool) ($datos['activo'] ?? true),
+        ];
+
+        $validados = Validator::make($normalizados, [
+            'area_id' => ['required', 'integer', 'exists:cat_areas,id'],
+            'clave' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('cat_dependencias', 'clave')
+                    ->where(fn ($query) => $query->where('area_id', $normalizados['area_id']))
+                    ->ignore($dependencia?->getKey()),
+            ],
+            'nombre' => ['required', 'string', 'max:255'],
+            'titular' => ['nullable', 'string', 'max:255'],
+            'activo' => ['required', 'boolean'],
+        ], [
+            'area_id.required' => 'Selecciona el área solicitante a la que pertenece la dependencia.',
+            'clave.unique' => 'Ya existe una dependencia con esa clave dentro del área seleccionada.',
+        ])->validate();
+
+        $area = Area::findOrFail($validados['area_id']);
+        if (($dependencia === null || (int) $dependencia->area_id !== (int) $area->id) && ! $area->activo) {
+            throw ValidationException::withMessages([
+                'area_id' => 'El área solicitante seleccionada está inactiva.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($dependencia, $validados): Dependencia {
+            $registro = $dependencia ?? new Dependencia;
             $registro->fill($validados);
             $registro->save();
 
@@ -108,6 +153,8 @@ class CatalogoService
         });
     }
 
+
+
     public function guardarTipoServicio(array $datos, ?TipoServicio $tipoServicio = null): TipoServicio
     {
         $normalizados = [
@@ -137,6 +184,8 @@ class CatalogoService
             return $registro;
         });
     }
+
+
 
     public function guardarOperativo(array $datos, ?Operativo $operativo = null): Operativo
     {
@@ -204,7 +253,9 @@ class CatalogoService
         });
     }
 
-    public function alternarEstado(Area|Departamento|TipoServicio|Operativo $registro): Area|Departamento|TipoServicio|Operativo
+
+
+    public function alternarEstado(Area|Dependencia|Departamento|TipoServicio|Operativo $registro): Area|Dependencia|Departamento|TipoServicio|Operativo
     {
         if ($registro instanceof Departamento && $registro->activo) {
             if ($registro->esProtegido()) {
@@ -227,13 +278,15 @@ class CatalogoService
             ]);
         }
 
-        return DB::transaction(function () use ($registro): Area|Departamento|TipoServicio|Operativo {
+        return DB::transaction(function () use ($registro): Area|Dependencia|Departamento|TipoServicio|Operativo {
             $registro->activo = ! $registro->activo;
             $registro->save();
 
             return $registro;
         });
     }
+
+
 
     private function textoOpcional(mixed $valor): ?string
     {

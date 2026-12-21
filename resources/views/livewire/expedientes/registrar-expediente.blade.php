@@ -77,9 +77,32 @@
             </div>
 
             <div>
+                <x-label for="dependencia_id" value="Dependencia (opcional)" />
+                <select id="dependencia_id" wire:model="form.dependencia_id"
+                        @disabled($dependencias->isEmpty())
+                        class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm disabled:bg-slate-100">
+                    <option value="">
+                        {{ $form['area_solicitante_id'] === '' ? 'Selecciona primero un área...' : ($dependencias->isEmpty() ? 'Sin dependencias registradas' : 'Selecciona una dependencia...') }}
+                    </option>
+                    @foreach ($dependencias as $dep)
+                        <option value="{{ $dep->id }}">{{ $dep->clave }} — {{ $dep->nombre }}</option>
+                    @endforeach
+                </select>
+                <x-input-error for="form.dependencia_id" class="mt-1" />
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
                 <x-label for="nombre_solicitante" value="Nombre del solicitante *" />
                 <x-input id="nombre_solicitante" type="text" class="mt-1 block w-full" wire:model="form.nombre_solicitante" maxlength="255" />
                 <x-input-error for="form.nombre_solicitante" class="mt-1" />
+            </div>
+
+            <div>
+                <x-label for="lugar_entrega" value="Lugar de entrega o atención" />
+                <x-input id="lugar_entrega" type="text" class="mt-1 block w-full" wire:model="form.lugar_entrega" maxlength="255" placeholder="Ej. Edificio B, Piso 2, Oficina de Redes" />
+                <x-input-error for="form.lugar_entrega" class="mt-1" />
             </div>
         </div>
 
@@ -191,17 +214,25 @@
                         </div>
 
                         <div>
-                            <x-label for="partidas_{{ $indice }}_unidad" :value="$tipoPartida?->requiere_cantidad ? 'Unidad de medida *' : 'Unidad de medida'" />
+                            <x-label for="partidas_{{ $indice }}_unidad" value="Unidad de medida (opcional)" />
                             <x-input id="partidas_{{ $indice }}_unidad" type="text" class="mt-1 block w-full" wire:model="partidas.{{ $indice }}.unidad_medida" maxlength="100" placeholder="Ej. Pieza, Servicio, Caja..." />
                             <x-input-error for="partidas.{{ $indice }}.unidad_medida" class="mt-1" />
                         </div>
                     </div>
 
-                    <div>
-                        <x-label for="partidas_{{ $indice }}_observaciones" value="Observaciones de la partida" />
-                        <textarea id="partidas_{{ $indice }}_observaciones" rows="2" wire:model="partidas.{{ $indice }}.observaciones"
-                                  class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm"></textarea>
-                        <x-input-error for="partidas.{{ $indice }}.observaciones" class="mt-1" />
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <x-label for="partidas_{{ $indice }}_observaciones" value="Observaciones de la partida" />
+                            <textarea id="partidas_{{ $indice }}_observaciones" rows="2" wire:model="partidas.{{ $indice }}.observaciones"
+                                      class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm"></textarea>
+                            <x-input-error for="partidas.{{ $indice }}.observaciones" class="mt-1" />
+                        </div>
+
+                        <div>
+                            <x-label for="partidas_{{ $indice }}_lugar" value="Lugar específico de entrega/atención (opcional)" />
+                            <x-input id="partidas_{{ $indice }}_lugar" type="text" class="mt-1 block w-full" wire:model="partidas.{{ $indice }}.lugar_entrega" maxlength="255" placeholder="Si difiere del indicado en el expediente" />
+                            <x-input-error for="partidas.{{ $indice }}.lugar_entrega" class="mt-1" />
+                        </div>
                     </div>
                 </div>
             @endforeach

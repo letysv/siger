@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Area;
 use App\Models\Departamento;
+use App\Models\Dependencia;
 use App\Models\Operativo;
 use App\Models\TipoServicio;
 use App\Policies\CatalogoPolicy;
@@ -28,7 +29,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        foreach ([Area::class, Departamento::class, TipoServicio::class, Operativo::class] as $modeloCatalogo) {
+        foreach ([Area::class, Dependencia::class, Departamento::class, TipoServicio::class, Operativo::class] as $modeloCatalogo) {
             Gate::policy($modeloCatalogo, CatalogoPolicy::class);
         }
 
