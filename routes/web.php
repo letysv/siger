@@ -7,6 +7,7 @@ use App\Livewire\Expedientes\DetalleExpediente;
 use App\Livewire\Expedientes\ListadoExpedientes;
 use App\Livewire\Expedientes\RegistrarExpediente;
 use App\Livewire\Materiales\GestionSolicitudesMateriales;
+use App\Livewire\Notificaciones\BandejaNotificaciones;
 use App\Livewire\Partidas\ListadoPartidas;
 use App\Livewire\Usuarios\GestionUsuarios;
 use App\Models\Area;
@@ -90,4 +91,7 @@ Route::middleware([
     Route::get('/auditoria', BitacoraAuditoria::class)
         ->name('auditoria.index')
         ->can('viewAny', RegistroBitacora::class);
+
+    Route::get('/notificaciones', BandejaNotificaciones::class)
+        ->name('notificaciones.index');
 });

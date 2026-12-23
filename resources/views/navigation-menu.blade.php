@@ -144,6 +144,9 @@
                     </div>
                 @endif
 
+                <!-- Notificaciones -->
+                @livewire('notificaciones.campana-notificaciones')
+
                 <!-- Settings Dropdown -->
                 <div class="ms-3 relative">
                     <x-dropdown align="right" width="48">
@@ -255,6 +258,10 @@
 
             <div class="mt-3 space-y-1">
                 <!-- Account Management -->
+                <x-responsive-nav-link href="{{ route('notificaciones.index') }}" :active="request()->routeIs('notificaciones.*')">
+                    {{ __('Notificaciones') }}
+                </x-responsive-nav-link>
+
                 <x-responsive-nav-link href="{{ route('profile.show') }}" :active="request()->routeIs('profile.show')">
                     {{ __('Profile') }}
                 </x-responsive-nav-link>

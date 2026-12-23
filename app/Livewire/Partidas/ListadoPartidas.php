@@ -119,6 +119,14 @@ class ListadoPartidas extends Component
     public function mount(): void
     {
         Gate::authorize('viewAny', Partida::class);
+
+        $partidaQueryId = request()->integer('partida');
+        if ($partidaQueryId > 0) {
+            $partida = Partida::findOrFail($partidaQueryId);
+            Gate::authorize('view', $partida);
+            $this->expedienteFiltro = (string) $partida->servicio_id;
+            $this->abrirDetalle($partida->id);
+        }
     }
 
     public function updatedBuscar(): void

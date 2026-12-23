@@ -89,6 +89,13 @@ class GestionSolicitudesMateriales extends Component
                 $this->abrirCrear($partida->id);
             }
         }
+
+        $solicitudQueryId = request()->integer('solicitud');
+        if ($solicitudQueryId > 0) {
+            $solicitud = SolicitudMaterial::findOrFail($solicitudQueryId);
+            Gate::authorize('view', $solicitud);
+            $this->abrirDetalle($solicitud->id);
+        }
     }
 
     public function updatedBuscar(): void

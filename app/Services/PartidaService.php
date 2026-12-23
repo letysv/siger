@@ -40,6 +40,10 @@ class PartidaService
 
     private const DISCO_DOCUMENTOS = 'local';
 
+    public function __construct(
+        private readonly NotificacionService $notificaciones,
+    ) {}
+
     /**
      * Consulta de partidas acotada al alcance autorizado del usuario.
      *
@@ -141,7 +145,10 @@ class PartidaService
 
             $this->recalcularEstadoExpediente($servicio);
 
-            return $partidaBloqueada->fresh(['servicio', 'departamento', 'estado', 'folio']);
+            $partidaActualizada = $partidaBloqueada->fresh(['servicio', 'departamento', 'estado', 'folio']);
+            $this->notificaciones->notificarPartidaTurnada($partidaActualizada, $servicio, $destinoActual, $usuario, esReturnado: false);
+
+            return $partidaActualizada;
         });
     }
 
@@ -173,6 +180,17 @@ class PartidaService
             }
 
             $ahora = now();
+            $operativoUserIds = $partidaBloqueada->asignaciones()
+                ->where('activo', true)
+                ->whereNull('fecha_finalizacion')
+                ->with('operativo')
+                ->get()
+                ->pluck('operativo.user_id')
+                ->filter()
+                ->map(fn ($id): int => (int) $id)
+                ->values()
+                ->all();
+
             $this->finalizarAsignacionesActivas($partidaBloqueada, $ahora);
             $this->cerrarSolicitudesMaterialesAbiertas(
                 $partidaBloqueada,
@@ -194,6 +212,10 @@ class PartidaService
                 'fecha' => $ahora,
             ]);
 
+            $departamentoOrigen = $partidaBloqueada->departamento_id !== null
+                ? Departamento::find($partidaBloqueada->departamento_id)
+                : null;
+
             $partidaBloqueada->update([
                 'departamento_id' => $destinoActual->id,
                 'servicio_folio_id' => $folioDestino->id,
@@ -202,7 +224,10 @@ class PartidaService
 
             $this->recalcularEstadoExpediente($servicio);
 
-            return $partidaBloqueada->fresh(['servicio', 'departamento', 'estado', 'folio']);
+            $partidaActualizada = $partidaBloqueada->fresh(['servicio', 'departamento', 'estado', 'folio']);
+            $this->notificaciones->notificarPartidaTurnada($partidaActualizada, $servicio, $destinoActual, $usuario, esReturnado: true, origen: $departamentoOrigen);
+
+            return $partidaActualizada;
         });
     }
 
@@ -228,6 +253,17 @@ class PartidaService
             }
 
             $ahora = now();
+            $operativoUserIds = $partidaBloqueada->asignaciones()
+                ->where('activo', true)
+                ->whereNull('fecha_finalizacion')
+                ->with('operativo')
+                ->get()
+                ->pluck('operativo.user_id')
+                ->filter()
+                ->map(fn ($id): int => (int) $id)
+                ->values()
+                ->all();
+
             $this->finalizarAsignacionesActivas($partidaBloqueada, $ahora);
             $this->cerrarSolicitudesMaterialesAbiertas(
                 $partidaBloqueada,
@@ -267,7 +303,10 @@ class PartidaService
 
             $this->recalcularEstadoExpediente($servicio);
 
-            return $partidaBloqueada->fresh(['servicio', 'departamento', 'estado', 'folio']);
+            $partidaActualizada = $partidaBloqueada->fresh(['servicio', 'departamento', 'estado', 'folio']);
+            $this->notificaciones->notificarPartidaRegresadaDireccion($partidaActualizada, $servicio, $usuario, $validados['motivo']);
+
+            return $partidaActualizada;
         });
     }
 
@@ -294,6 +333,17 @@ class PartidaService
             }
 
             $ahora = now();
+            $operativoUserIds = $partidaBloqueada->asignaciones()
+                ->where('activo', true)
+                ->whereNull('fecha_finalizacion')
+                ->with('operativo')
+                ->get()
+                ->pluck('operativo.user_id')
+                ->filter()
+                ->map(fn ($id): int => (int) $id)
+                ->values()
+                ->all();
+
             $this->finalizarAsignacionesActivas($partidaBloqueada, $ahora);
             $this->cerrarSolicitudesMaterialesAbiertas(
                 $partidaBloqueada,
@@ -329,7 +379,10 @@ class PartidaService
 
             $this->recalcularEstadoExpediente($servicio);
 
-            return $partidaBloqueada->fresh(['servicio', 'departamento', 'estado', 'folio', 'usuarioCancelacion']);
+            $partidaActualizada = $partidaBloqueada->fresh(['servicio', 'departamento', 'estado', 'folio', 'usuarioCancelacion']);
+            $this->notificaciones->notificarPartidaCancelada($partidaActualizada, $servicio, $usuario, $validados['motivo'], $operativoUserIds);
+
+            return $partidaActualizada;
         });
     }
 
@@ -348,13 +401,18 @@ class PartidaService
                 throw new AuthorizationException('No es posible asignar al operativo seleccionado en esta partida.');
             }
 
-            return OperativoPartida::create([
+            $nueva = OperativoPartida::create([
                 'partida_id' => $partidaBloqueada->id,
                 'operativo_id' => $operativoActual->id,
                 'fecha_asignacion' => now(),
                 'fecha_finalizacion' => null,
                 'activo' => true,
             ]);
+
+            $servicio = Servicio::findOrFail($partidaBloqueada->servicio_id);
+            $this->notificaciones->notificarOperativoAsignado($partidaBloqueada, $servicio, $operativoActual, $usuario);
+
+            return $nueva;
         });
     }
 
@@ -440,6 +498,12 @@ class PartidaService
                 ])
                 ->log('Operativo sustituido en partida');
 
+            $operativoAnterior = Operativo::find($anteriorBloqueada->operativo_id);
+            if ($operativoAnterior !== null) {
+                $servicio = Servicio::findOrFail($partidaBloqueada->servicio_id);
+                $this->notificaciones->notificarOperativoSustituido($partidaBloqueada, $servicio, $operativoAnterior, $nuevoActual, $usuario);
+            }
+
             return $nueva->load(['operativo', 'partida']);
         });
     }
@@ -510,6 +574,8 @@ class PartidaService
 
             $this->recalcularEstadoExpediente($servicio);
 
+            $this->notificaciones->notificarPartidaDevuelta($partidaBloqueada, $servicio, $usuario, $validados['observaciones']);
+
             return $devolucion->load(['estadoAnterior', 'usuario']);
         });
     }
@@ -559,7 +625,21 @@ class PartidaService
 
             $this->recalcularEstadoExpediente($servicio);
 
-            return $partidaBloqueada->fresh(['servicio', 'departamento', 'estado', 'folio']);
+            $operativoUserIds = $partidaBloqueada->asignaciones()
+                ->where('activo', true)
+                ->whereNull('fecha_finalizacion')
+                ->with('operativo')
+                ->get()
+                ->pluck('operativo.user_id')
+                ->filter()
+                ->map(fn ($id): int => (int) $id)
+                ->values()
+                ->all();
+
+            $partidaActualizada = $partidaBloqueada->fresh(['servicio', 'departamento', 'estado', 'folio']);
+            $this->notificaciones->notificarPartidaReanudada($partidaActualizada, $servicio, $usuario, $operativoUserIds);
+
+            return $partidaActualizada;
         });
     }
 
@@ -681,6 +761,18 @@ class PartidaService
                 $partidaBloqueada->update($actualizacionPartida);
 
                 $this->recalcularEstadoExpediente($servicio);
+
+                $solicitantesMaterialIds = $esAdqEntrega
+                    ? SolicitudMaterial::query()
+                        ->where('partida_generada_id', $partidaBloqueada->id)
+                        ->pluck('usuario_solicitante_id')
+                        ->filter()
+                        ->map(fn ($id): int => (int) $id)
+                        ->values()
+                        ->all()
+                    : [];
+
+                $this->notificaciones->notificarPartidaConcluida($partidaBloqueada, $servicio, $usuario, $solicitantesMaterialIds);
 
                 return $registro->load(['usuario', 'partida.estado']);
             });

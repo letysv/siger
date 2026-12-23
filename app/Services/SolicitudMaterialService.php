@@ -27,6 +27,7 @@ class SolicitudMaterialService
 
     public function __construct(
         private readonly PartidaService $partidaService,
+        private readonly NotificacionService $notificaciones,
     ) {}
 
     /**
@@ -177,7 +178,17 @@ class SolicitudMaterialService
                 'fecha' => $ahora,
             ]);
 
-            return $bloqueada->fresh(['partidaOriginal', 'solicitante', 'historial']);
+            $servicio = Servicio::findOrFail($bloqueada->partidaOriginal->servicio_id);
+            $actualizada = $bloqueada->fresh(['partidaOriginal', 'solicitante', 'historial']);
+            $this->notificaciones->notificarMaterialEnviado(
+                $actualizada,
+                $bloqueada->partidaOriginal,
+                $servicio,
+                $jefe,
+                esReenvio: $accion === 'RESPUESTA',
+            );
+
+            return $actualizada;
         });
     }
 
@@ -217,7 +228,17 @@ class SolicitudMaterialService
                 'fecha' => $ahora,
             ]);
 
-            return $bloqueada->fresh(['partidaOriginal', 'solicitante', 'historial']);
+            $servicio = Servicio::findOrFail($bloqueada->partidaOriginal->servicio_id);
+            $actualizada = $bloqueada->fresh(['partidaOriginal', 'solicitante', 'historial']);
+            $this->notificaciones->notificarMaterialAclaracion(
+                $actualizada,
+                $bloqueada->partidaOriginal,
+                $servicio,
+                $direccion,
+                $validados['observaciones_direccion'],
+            );
+
+            return $actualizada;
         });
     }
 
@@ -259,7 +280,17 @@ class SolicitudMaterialService
                 'fecha' => $ahora,
             ]);
 
-            return $bloqueada->fresh(['partidaOriginal', 'solicitante', 'resolutor', 'historial']);
+            $servicio = Servicio::findOrFail($bloqueada->partidaOriginal->servicio_id);
+            $actualizada = $bloqueada->fresh(['partidaOriginal', 'solicitante', 'resolutor', 'historial']);
+            $this->notificaciones->notificarMaterialRechazado(
+                $actualizada,
+                $bloqueada->partidaOriginal,
+                $servicio,
+                $direccion,
+                $validados['observaciones_direccion'],
+            );
+
+            return $actualizada;
         });
     }
 
@@ -356,7 +387,7 @@ class SolicitudMaterialService
 
             $this->partidaService->recalcularEstadoExpediente($servicio);
 
-            return $bloqueada->fresh([
+            $actualizada = $bloqueada->fresh([
                 'partidaOriginal.departamento',
                 'partidaGenerada.estado',
                 'partidaGenerada.folio',
@@ -364,6 +395,16 @@ class SolicitudMaterialService
                 'resolutor',
                 'historial',
             ]);
+            $this->notificaciones->notificarMaterialAutorizado(
+                $actualizada,
+                $partidaOriginal,
+                $partidaNueva,
+                $servicio,
+                $deptoAdq,
+                $direccion,
+            );
+
+            return $actualizada;
         });
     }
 
