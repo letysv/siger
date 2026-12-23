@@ -153,7 +153,7 @@ class GestionSolicitudesMateriales extends Component
         $this->partidaOriginalId = (string) $solicitud->partida_id;
         $this->form = [
             'descripcion' => (string) $solicitud->descripcion,
-            'cantidad' => $solicitud->cantidad !== null ? (string) $solicitud->cantidad : '',
+            'cantidad' => $solicitud->cantidad !== null ? (string) (int) $solicitud->cantidad : '',
             'unidad_medida' => (string) ($solicitud->unidad_medida ?? ''),
             'justificacion' => (string) $solicitud->justificacion,
         ];
@@ -361,7 +361,7 @@ class GestionSolicitudesMateriales extends Component
         $this->autorizacionForm = [
             'tipo_servicio_id' => '',
             'concepto' => (string) $solicitud->descripcion,
-            'cantidad_solicitada' => $solicitud->cantidad !== null ? (string) $solicitud->cantidad : '',
+            'cantidad_solicitada' => $solicitud->cantidad !== null ? (string) (int) $solicitud->cantidad : '',
             'unidad_medida' => (string) ($solicitud->unidad_medida ?? ''),
             'observaciones_direccion' => '',
         ];

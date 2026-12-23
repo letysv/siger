@@ -824,7 +824,7 @@ class PartidaService
         ], [
             'descripcion_trabajo' => ['required', 'string', 'max:3000'],
             'descripcion_materiales' => ['nullable', 'string', 'max:3000'],
-            'cantidad_atendida' => ['nullable', 'numeric', 'min:0', 'max:99999999.99'],
+            'cantidad_atendida' => ['nullable', 'integer', 'min:0', 'max:99999999'],
             'conformidad_recibida' => ['required', 'boolean'],
             'recibe_nombre' => [$conformidad ? 'required' : 'nullable', 'string', 'max:255'],
             'recibe_cargo' => [$conformidad ? 'required' : 'nullable', 'string', 'max:255'],

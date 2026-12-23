@@ -156,7 +156,7 @@ class DetalleExpediente extends Component
         $this->partidaForm = [
             'tipo_servicio_id' => $partida->tipo_servicio_id !== null ? (string) $partida->tipo_servicio_id : '',
             'concepto' => (string) ($partida->concepto ?? ''),
-            'cantidad_solicitada' => $partida->cantidad_solicitada !== null ? (string) $partida->cantidad_solicitada : '',
+            'cantidad_solicitada' => $partida->cantidad_solicitada !== null ? (string) (int) $partida->cantidad_solicitada : '',
             'unidad_medida' => (string) ($partida->unidad_medida ?? ''),
             'departamento_id' => $partida->departamento_id !== null ? (string) $partida->departamento_id : '',
             'observaciones' => (string) ($partida->observaciones ?? ''),

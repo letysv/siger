@@ -16,7 +16,7 @@ class Servicio extends Model
 
     protected $table = 'servicios';
 
-    protected $fillable = ['numero_oficio', 'fecha_oficio', 'fecha_recepcion', 'ejercicio', 'area_solicitante_id', 'nombre_solicitante', 'dirigido_a', 'asunto', 'descripcion', 'es_via_rapida', 'estado_id', 'usuario_id'];
+    protected $fillable = ['numero_oficio', 'fecha_oficio', 'fecha_recepcion', 'ejercicio', 'area_solicitante_id', 'dependencia_id', 'nombre_solicitante', 'dirigido_a', 'asunto', 'descripcion', 'lugar_entrega', 'es_via_rapida', 'estado_id', 'usuario_id'];
 
     protected function casts(): array
     {
@@ -37,10 +37,12 @@ class Servicio extends Model
                 'fecha_recepcion',
                 'ejercicio',
                 'area_solicitante_id',
+                'dependencia_id',
                 'nombre_solicitante',
                 'dirigido_a',
                 'asunto',
                 'descripcion',
+                'lugar_entrega',
                 'es_via_rapida',
                 'estado_id',
             ])
@@ -51,6 +53,11 @@ class Servicio extends Model
     public function areaSolicitante(): BelongsTo
     {
         return $this->belongsTo(Area::class, 'area_solicitante_id');
+    }
+
+    public function dependencia(): BelongsTo
+    {
+        return $this->belongsTo(Dependencia::class, 'dependencia_id');
     }
 
     public function estado(): BelongsTo

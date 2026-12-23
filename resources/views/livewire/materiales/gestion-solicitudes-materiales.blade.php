@@ -267,7 +267,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <x-label for="sol_cantidad" value="Cantidad (opcional)" />
-                                <x-input id="sol_cantidad" type="number" step="0.01" min="0.01" class="mt-1 block w-full" wire:model="form.cantidad" />
+                                <x-input id="sol_cantidad" type="number" step="1" min="1" class="mt-1 block w-full" wire:model="form.cantidad" />
                                 <x-input-error for="form.cantidad" class="mt-1" />
                             </div>
                             <div>
@@ -433,7 +433,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <x-label for="aut_cantidad" :value="$tipoSeleccionadoAutorizar?->requiere_cantidad ? 'Cantidad solicitada *' : 'Cantidad solicitada (opcional)'" />
-                                <x-input id="aut_cantidad" type="number" step="0.01" min="0.01" class="mt-1 block w-full" wire:model="autorizacionForm.cantidad_solicitada" />
+                                <x-input id="aut_cantidad" type="number" step="1" min="1" class="mt-1 block w-full" wire:model="autorizacionForm.cantidad_solicitada" />
                                 <x-input-error for="autorizacionForm.cantidad_solicitada" class="mt-1" />
                             </div>
                             <div>

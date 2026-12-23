@@ -4,6 +4,7 @@ namespace App\Livewire\Catalogos;
 
 use App\Models\Area;
 use App\Models\Departamento;
+use App\Models\Dependencia;
 use App\Models\Operativo;
 use App\Models\TipoServicio;
 use App\Models\User;
@@ -25,7 +26,7 @@ class GestionCatalogos extends Component
 {
     use WithPagination;
 
-    public const TABS = ['areas', 'departamentos', 'tipos_servicio', 'operativos'];
+    public const TABS = ['areas', 'dependencias', 'departamentos', 'tipos_servicio', 'operativos'];
 
     #[Url(as: 'tab', except: 'areas')]
     public string $tab = 'areas';
@@ -35,6 +36,8 @@ class GestionCatalogos extends Component
     public string $estadoFiltro = 'todos';
 
     public string $departamentoFiltro = '';
+
+    public string $areaFiltro = '';
 
     public bool $modalAbierto = false;
 
@@ -68,6 +71,7 @@ class GestionCatalogos extends Component
         $this->buscar = '';
         $this->estadoFiltro = 'todos';
         $this->departamentoFiltro = '';
+        $this->areaFiltro = '';
         $this->cerrarModal();
         $this->limpiarMensajes();
         $this->resetPage();
@@ -84,6 +88,11 @@ class GestionCatalogos extends Component
     }
 
     public function updatedDepartamentoFiltro(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedAreaFiltro(): void
     {
         $this->resetPage();
     }
@@ -137,6 +146,7 @@ class GestionCatalogos extends Component
         try {
             match ($this->tab) {
                 'areas' => $catalogoService->guardarArea($this->form, $registro instanceof Area ? $registro : null),
+                'dependencias' => $catalogoService->guardarDependencia($this->form, $registro instanceof Dependencia ? $registro : null),
                 'departamentos' => $catalogoService->guardarDepartamento($this->form, $registro instanceof Departamento ? $registro : null),
                 'tipos_servicio' => $catalogoService->guardarTipoServicio($this->form, $registro instanceof TipoServicio ? $registro : null),
                 'operativos' => $catalogoService->guardarOperativo($this->form, $registro instanceof Operativo ? $registro : null),
@@ -184,9 +194,14 @@ class GestionCatalogos extends Component
 
         $conteosGlobales = DB::query()
             ->selectSub(Area::query()->selectRaw('COUNT(*)'), 'areas')
+            ->selectSub(Dependencia::query()->selectRaw('COUNT(*)'), 'dependencias')
             ->selectSub(TipoServicio::query()->selectRaw('COUNT(*)'), 'tipos_servicio')
             ->selectSub(Operativo::query()->selectRaw('COUNT(*)'), 'operativos')
             ->first();
+
+        $areasCatalogo = $this->tab === 'dependencias'
+            ? Area::query()->orderByDesc('activo')->orderBy('nombre')->get(['id', 'clave', 'nombre', 'activo'])
+            : collect();
 
         $usuariosDisponibles = $this->tab === 'operativos' && $this->modalAbierto
             ? $this->consultarUsuariosDisponibles()
@@ -195,9 +210,11 @@ class GestionCatalogos extends Component
         return view('livewire.catalogos.gestion-catalogos', [
             'registros' => $this->consultarRegistros(),
             'departamentos' => $departamentos,
+            'areasCatalogo' => $areasCatalogo,
             'usuariosDisponibles' => $usuariosDisponibles,
             'conteos' => [
                 'areas' => (int) $conteosGlobales->areas,
+                'dependencias' => (int) $conteosGlobales->dependencias,
                 'departamentos' => $departamentos->count(),
                 'tipos_servicio' => (int) $conteosGlobales->tipos_servicio,
                 'operativos' => (int) $conteosGlobales->operativos,
@@ -214,7 +231,7 @@ class GestionCatalogos extends Component
 
         $query = match ($this->tab) {
             'areas' => Area::query()
-                ->withCount('servicios')
+                ->withCount(['servicios', 'dependencias'])
                 ->when($busqueda !== '', function (Builder $q) use ($busqueda): void {
                     $q->where(function (Builder $sub) use ($busqueda): void {
                         $sub->where('clave', 'like', "%{$busqueda}%")
@@ -223,6 +240,21 @@ class GestionCatalogos extends Component
                             ->orWhere('tipo_area', 'like', "%{$busqueda}%");
                     });
                 })
+                ->orderBy('nombre'),
+
+            'dependencias' => Dependencia::query()
+                ->with('area:id,clave,nombre')
+                ->withCount('servicios')
+                ->when($busqueda !== '', function (Builder $q) use ($busqueda): void {
+                    $q->where(function (Builder $sub) use ($busqueda): void {
+                        $sub->where('clave', 'like', "%{$busqueda}%")
+                            ->orWhere('nombre', 'like', "%{$busqueda}%")
+                            ->orWhere('titular', 'like', "%{$busqueda}%")
+                            ->orWhereHas('area', fn (Builder $a) => $a->where('nombre', 'like', "%{$busqueda}%")
+                                ->orWhere('clave', 'like', "%{$busqueda}%"));
+                    });
+                })
+                ->when($this->areaFiltro !== '', fn (Builder $q) => $q->where('area_id', (int) $this->areaFiltro))
                 ->orderBy('nombre'),
 
             'departamentos' => Departamento::query()
@@ -306,6 +338,7 @@ class GestionCatalogos extends Component
     {
         return match ($this->tab) {
             'areas' => Area::class,
+            'dependencias' => Dependencia::class,
             'departamentos' => Departamento::class,
             'tipos_servicio' => TipoServicio::class,
             'operativos' => Operativo::class,
@@ -327,6 +360,13 @@ class GestionCatalogos extends Component
                 'nombre' => '',
                 'titular' => '',
                 'tipo_area' => '',
+                'activo' => true,
+            ],
+            'dependencias' => [
+                'area_id' => $this->areaFiltro,
+                'clave' => '',
+                'nombre' => '',
+                'titular' => '',
                 'activo' => true,
             ],
             'departamentos' => [
@@ -358,6 +398,13 @@ class GestionCatalogos extends Component
                 'nombre' => $registro->nombre,
                 'titular' => $registro->titular ?? '',
                 'tipo_area' => $registro->tipo_area,
+                'activo' => $registro->activo,
+            ],
+            $registro instanceof Dependencia => [
+                'area_id' => (string) $registro->area_id,
+                'clave' => $registro->clave,
+                'nombre' => $registro->nombre,
+                'titular' => $registro->titular ?? '',
                 'activo' => $registro->activo,
             ],
             $registro instanceof Departamento => [

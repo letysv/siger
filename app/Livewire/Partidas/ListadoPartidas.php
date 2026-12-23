@@ -168,7 +168,7 @@ class ListadoPartidas extends Component
         $this->preparacionForm = [
             'tipo_servicio_id' => $partida->tipo_servicio_id !== null ? (string) $partida->tipo_servicio_id : '',
             'concepto' => (string) ($partida->concepto ?? ''),
-            'cantidad_solicitada' => $partida->cantidad_solicitada !== null ? (string) $partida->cantidad_solicitada : '',
+            'cantidad_solicitada' => $partida->cantidad_solicitada !== null ? (string) (int) $partida->cantidad_solicitada : '',
             'unidad_medida' => (string) ($partida->unidad_medida ?? ''),
             'departamento_id' => $partida->departamento_id !== null ? (string) $partida->departamento_id : '',
             'observaciones' => (string) ($partida->observaciones ?? ''),
@@ -578,7 +578,7 @@ class ListadoPartidas extends Component
         $this->conclusionForm = [
             'descripcion_trabajo' => '',
             'descripcion_materiales' => '',
-            'cantidad_atendida' => $partida->cantidad_solicitada !== null ? (string) $partida->cantidad_solicitada : '',
+            'cantidad_atendida' => $partida->cantidad_solicitada !== null ? (string) (int) $partida->cantidad_solicitada : '',
             'conformidad_recibida' => true,
             'recibe_nombre' => '',
             'recibe_cargo' => '',

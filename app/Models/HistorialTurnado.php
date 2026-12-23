@@ -13,11 +13,24 @@ class HistorialTurnado extends Model
 
     protected $table = 'historial_turnados';
 
-    protected $fillable = ['partida_id', 'departamento_origen_id', 'departamento_destino_id', 'servicio_folio_origen_id', 'servicio_folio_destino_id', 'usuario_id', 'motivo', 'fecha'];
+    protected $fillable = [
+        'partida_id',
+        'departamento_origen_id',
+        'departamento_destino_id',
+        'servicio_folio_origen_id',
+        'servicio_folio_destino_id',
+        'usuario_id',
+        'estado_id',
+        'motivo',
+        'observaciones',
+        'responsables_snapshot',
+        'fecha',
+    ];
 
     protected function casts(): array
     {
         return [
+            'responsables_snapshot' => 'array',
             'fecha' => 'datetime',
         ];
     }
@@ -48,6 +61,11 @@ class HistorialTurnado extends Model
     public function usuario(): BelongsTo
     {
         return $this->belongsTo(User::class, 'usuario_id');
+    }
+
+    public function estado(): BelongsTo
+    {
+        return $this->belongsTo(Estado::class, 'estado_id');
     }
 
     public function departamentoOrigen(): BelongsTo
