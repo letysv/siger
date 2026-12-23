@@ -59,13 +59,12 @@
                 </x-siger.select>
 
                 @if ($tab === 'dependencias')
-                    <select wire:model.live="areaFiltro"
-                            class="border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                    <x-siger.select wire:model.live="areaFiltro">
                         <option value="">Todas las áreas</option>
                         @foreach ($areasCatalogo as $areaCat)
                             <option value="{{ $areaCat->id }}">{{ $areaCat->clave }} — {{ $areaCat->nombre }}</option>
                         @endforeach
-                    </select>
+                    </x-siger.select>
                 @endif
 
                 @if ($tab === 'operativos')
@@ -391,12 +390,12 @@
                 @elseif ($tab === 'dependencias')
                     <div>
                         <x-label for="dep_area" value="Área solicitante *" />
-                        <select id="dep_area" wire:model="form.area_id" class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm">
+                        <x-siger.select id="dep_area" wire:model="form.area_id" class="mt-1 block w-full">
                             <option value="">Selecciona un área...</option>
                             @foreach ($areasCatalogo as $areaCat)
                                 <option value="{{ $areaCat->id }}">{{ $areaCat->clave }} — {{ $areaCat->nombre }}{{ $areaCat->activo ? '' : ' (Inactiva)' }}</option>
                             @endforeach
-                        </select>
+                        </x-siger.select>
                         <x-input-error for="form.area_id" class="mt-1" />
                     </div>
 

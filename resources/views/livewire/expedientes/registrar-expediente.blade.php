@@ -78,16 +78,16 @@
 
             <div>
                 <x-label for="dependencia_id" value="Dependencia (opcional)" />
-                <select id="dependencia_id" wire:model="form.dependencia_id"
-                        @disabled($dependencias->isEmpty())
-                        class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm text-sm disabled:bg-slate-100">
+                <x-siger.select id="dependencia_id" wire:model="form.dependencia_id"
+                        :disabled="$dependencias->isEmpty()"
+                        class="mt-1 block w-full">
                     <option value="">
                         {{ $form['area_solicitante_id'] === '' ? 'Selecciona primero un área...' : ($dependencias->isEmpty() ? 'Sin dependencias registradas' : 'Selecciona una dependencia...') }}
                     </option>
                     @foreach ($dependencias as $dep)
                         <option value="{{ $dep->id }}">{{ $dep->clave }} — {{ $dep->nombre }}</option>
                     @endforeach
-                </select>
+                </x-siger.select>
                 <x-input-error for="form.dependencia_id" class="mt-1" />
             </div>
         </div>

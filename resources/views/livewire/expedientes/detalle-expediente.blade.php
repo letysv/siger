@@ -76,11 +76,17 @@
             <div>
                 <div class="text-xs font-semibold uppercase tracking-wide text-slate-400">Área solicitante</div>
                 <div class="mt-1 text-slate-800">{{ $expediente->areaSolicitante?->clave }} — {{ $expediente->areaSolicitante?->nombre }}</div>
+                @if ($expediente->dependencia)
+                    <div class="text-xs text-slate-500 mt-0.5">{{ $expediente->dependencia->clave }} — {{ $expediente->dependencia->nombre }}</div>
+                @endif
             </div>
             <div>
                 <div class="text-xs font-semibold uppercase tracking-wide text-slate-400">Solicitante / Dirigido a</div>
                 <div class="mt-1 text-slate-800">{{ $expediente->nombre_solicitante }}</div>
                 <div class="text-xs text-slate-500">Para: {{ $expediente->dirigido_a }}</div>
+                @if ($expediente->lugar_entrega)
+                    <div class="text-xs text-slate-500 mt-0.5">Entrega: {{ $expediente->lugar_entrega }}</div>
+                @endif
             </div>
         </div>
 
@@ -439,16 +445,32 @@
                     </div>
                 </div>
 
-                <div>
-                    <x-label for="ed_area" value="Área solicitante *" />
-                    <x-siger.select id="ed_area" wire:model="expedienteForm.area_solicitante_id"
-                            class="mt-1 block w-full">
-                        <option value="">Selecciona un área...</option>
-                        @foreach ($areasDisponibles as $area)
-                            <option value="{{ $area->id }}">{{ $area->clave }} — {{ $area->nombre }}</option>
-                        @endforeach
-                    </x-siger.select>
-                    <x-input-error for="expedienteForm.area_solicitante_id" class="mt-1" />
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <x-label for="ed_area" value="Área solicitante *" />
+                        <x-siger.select id="ed_area" wire:model.live="expedienteForm.area_solicitante_id"
+                                class="mt-1 block w-full">
+                            <option value="">Selecciona un área...</option>
+                            @foreach ($areasDisponibles as $area)
+                                <option value="{{ $area->id }}">{{ $area->clave }} — {{ $area->nombre }}</option>
+                            @endforeach
+                        </x-siger.select>
+                        <x-input-error for="expedienteForm.area_solicitante_id" class="mt-1" />
+                    </div>
+                    <div>
+                        <x-label for="ed_dependencia" value="Dependencia (opcional)" />
+                        <x-siger.select id="ed_dependencia" wire:model="expedienteForm.dependencia_id"
+                                :disabled="$dependenciasDisponibles->isEmpty()"
+                                class="mt-1 block w-full">
+                            <option value="">
+                                {{ $expedienteForm['area_solicitante_id'] === '' ? 'Selecciona primero un área...' : ($dependenciasDisponibles->isEmpty() ? 'Sin dependencias registradas' : 'Sin dependencia específica') }}
+                            </option>
+                            @foreach ($dependenciasDisponibles as $dep)
+                                <option value="{{ $dep->id }}">{{ $dep->clave }} — {{ $dep->nombre }}</option>
+                            @endforeach
+                        </x-siger.select>
+                        <x-input-error for="expedienteForm.dependencia_id" class="mt-1" />
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -468,6 +490,12 @@
                     <x-label for="ed_asunto" value="Asunto *" />
                     <x-input id="ed_asunto" type="text" maxlength="500" class="mt-1 block w-full" wire:model="expedienteForm.asunto" />
                     <x-input-error for="expedienteForm.asunto" class="mt-1" />
+                </div>
+
+                <div>
+                    <x-label for="ed_lugar_entrega" value="Lugar de entrega / atención (opcional)" />
+                    <x-input id="ed_lugar_entrega" type="text" maxlength="255" class="mt-1 block w-full" wire:model="expedienteForm.lugar_entrega" />
+                    <x-input-error for="expedienteForm.lugar_entrega" class="mt-1" />
                 </div>
 
                 <div>

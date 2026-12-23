@@ -88,7 +88,6 @@ class PersonalInicialSeeder extends Seeder
             ['nombre' => 'José Luis Barrera Barradas', 'username' => 'jbarrera', 'rol' => 'Operativo', 'departamento' => Departamento::SIGLAS_DIRECCION],
             ['nombre' => 'Eduardo Lorenzana Tejeda', 'username' => 'elorenzana', 'rol' => 'Operativo', 'departamento' => Departamento::SIGLAS_DIRECCION],
 
-
             // Departamento de Recursos Materiales (RM)
             ['nombre' => 'Nazly Jazmín Delfín González', 'username' => 'ndelfin', 'rol' => 'Jefe', 'departamento' => 'RM'],
             ['nombre' => 'Azael Fernández Delgado', 'username' => 'afernandez', 'rol' => 'Recepción/Coordinador', 'departamento' => 'RM'],

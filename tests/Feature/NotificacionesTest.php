@@ -264,6 +264,7 @@ class NotificacionesTest extends TestCase
             'asunto' => 'Asunto de prueba',
             'es_via_rapida' => false,
             'tipo_servicio_id' => $this->tipo->id,
+            'departamento_id' => $this->rm->id,
             'concepto' => 'Servicio de mantenimiento',
         ], $usuario);
 

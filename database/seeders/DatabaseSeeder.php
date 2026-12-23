@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             DepartamentosHelpDeskSeeder::class,
             EstadosHelpDeskSeeder::class,
             PermisosHelpDeskSeeder::class,
+            AreasInicialesSeeder::class,
         ]);
 
         // User::factory(10)->create();

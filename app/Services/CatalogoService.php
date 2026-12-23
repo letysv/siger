@@ -156,8 +156,6 @@ class CatalogoService
         });
     }
 
-
-
     public function guardarTipoServicio(array $datos, ?TipoServicio $tipoServicio = null): TipoServicio
     {
         $normalizados = [
@@ -187,8 +185,6 @@ class CatalogoService
             return $registro;
         });
     }
-
-
 
     public function guardarOperativo(array $datos, ?Operativo $operativo = null): Operativo
     {
@@ -255,8 +251,6 @@ class CatalogoService
             return $registro;
         });
     }
-
-
 
     public function alternarEstado(Area|Dependencia|Departamento|TipoServicio|Operativo $registro): Area|Dependencia|Departamento|TipoServicio|Operativo
     {

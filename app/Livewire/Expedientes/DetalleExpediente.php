@@ -4,6 +4,7 @@ namespace App\Livewire\Expedientes;
 
 use App\Models\Area;
 use App\Models\Departamento;
+use App\Models\Dependencia;
 use App\Models\Partida;
 use App\Models\Servicio;
 use App\Models\ServicioAcuse;
@@ -48,10 +49,12 @@ class DetalleExpediente extends Component
         'fecha_oficio' => '',
         'fecha_recepcion' => '',
         'area_solicitante_id' => '',
+        'dependencia_id' => '',
         'nombre_solicitante' => '',
         'dirigido_a' => '',
         'asunto' => '',
         'descripcion' => '',
+        'lugar_entrega' => '',
     ];
 
     /** @var array<string, mixed> */
@@ -86,12 +89,19 @@ class DetalleExpediente extends Component
             'fecha_oficio' => $expediente->fecha_oficio ? $expediente->fecha_oficio->format('Y-m-d') : '',
             'fecha_recepcion' => $expediente->fecha_recepcion ? $expediente->fecha_recepcion->format('Y-m-d\TH:i') : '',
             'area_solicitante_id' => (string) $expediente->area_solicitante_id,
+            'dependencia_id' => $expediente->dependencia_id !== null ? (string) $expediente->dependencia_id : '',
             'nombre_solicitante' => (string) $expediente->nombre_solicitante,
             'dirigido_a' => (string) $expediente->dirigido_a,
             'asunto' => (string) $expediente->asunto,
             'descripcion' => (string) ($expediente->descripcion ?? ''),
+            'lugar_entrega' => (string) ($expediente->lugar_entrega ?? ''),
         ];
         $this->modalEditarExpedienteAbierto = true;
+    }
+
+    public function updatedExpedienteFormAreaSolicitanteId(): void
+    {
+        $this->expedienteForm['dependencia_id'] = '';
     }
 
     public function cerrarModalEditarExpediente(): void
@@ -313,6 +323,7 @@ class DetalleExpediente extends Component
 
         $expediente = Servicio::with([
             'areaSolicitante',
+            'dependencia',
             'estado',
             'usuario',
             'folios.departamento',
@@ -352,6 +363,21 @@ class DetalleExpediente extends Component
                 ->get()
             : collect();
 
+        $areaEditadaId = is_numeric($this->expedienteForm['area_solicitante_id'])
+            ? (int) $this->expedienteForm['area_solicitante_id']
+            : null;
+        $dependenciasDisponibles = ($this->modalEditarExpedienteAbierto && $areaEditadaId !== null)
+            ? Dependencia::where('area_id', $areaEditadaId)
+                ->where(function ($q) use ($expediente): void {
+                    $q->where('activo', true);
+                    if ($expediente->dependencia_id !== null) {
+                        $q->orWhere('id', $expediente->dependencia_id);
+                    }
+                })
+                ->orderBy('nombre')
+                ->get()
+            : collect();
+
         return view('livewire.expedientes.detalle-expediente', [
             'expediente' => $expediente,
             'partidas' => $partidasVisibles,
@@ -359,6 +385,7 @@ class DetalleExpediente extends Component
             'acusesVigentes' => $acusesVigentes,
             'acusesHistoricos' => $acusesHistoricos,
             'areasDisponibles' => $areasDisponibles,
+            'dependenciasDisponibles' => $dependenciasDisponibles,
             'tiposServicio' => $tiposServicio,
             'departamentos' => $departamentos,
             'requiereCantidad' => $tipoSeleccionado?->requiere_cantidad ?? false,

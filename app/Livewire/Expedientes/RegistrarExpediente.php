@@ -194,9 +194,6 @@ class RegistrarExpediente extends Component
         );
 
         $tiposServicio = TipoServicio::where('activo', true)->orderBy('descripcion')->get();
-        $tipoSeleccionado = is_numeric($this->form['tipo_servicio_id'])
-            ? $tiposServicio->firstWhere('id', (int) $this->form['tipo_servicio_id'])
-            : null;
 
         $dependencias = $areaId !== null
             ? Dependencia::where('area_id', $areaId)->where('activo', true)->orderBy('nombre')->get()
@@ -210,7 +207,6 @@ class RegistrarExpediente extends Component
                 ->orderBy('nombre')
                 ->get(),
             'tiposServicio' => $tiposServicio,
-            'requiereCantidad' => $tipoSeleccionado?->requiere_cantidad ?? false,
             'posiblesDuplicados' => $posiblesDuplicados,
             'esGeneral' => $esGeneral,
             'departamentoUsuarioId' => $usuario->esRecepcionCentral()
